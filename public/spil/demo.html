@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Prøv animationerne</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gloock&family=Libre+Franklin:wght@400..900&family=UnifrakturCook:wght@700&display=swap">
+<link rel="stylesheet" href="/spil/style.css">
+</head>
+<body class="gm">
+<h1>Prøv animationerne</h1>
+<p>Falske hold, rigtig animation og lyd.</p>
+<div class="row"><label>Antal hold <input id="n" type="number" min="1" max="20" value="8" style="width:80px"></label><label><input type="checkbox" id="tie"> Uafgjort på førstepladsen</label></div>
+<p class="row"><button class="main" data-k="finale">Afspil finalen</button><span id="scener" class="row"></span><a href="/gamemaster">Tilbage</a></p>
+<h2>Kort og hjul</h2><p>Animationerne her rører hverken point eller hold.</p><p class="row" id="kort"></p>
+<div id="ev" hidden></div>
+<div id="show" hidden><canvas></canvas><div class="bar"><button id="stop">Luk</button></div></div>
+<script type="module">
+import { wheel, wheelEvents } from '/spil/wheel.js';
+import { finale, finaleEvents } from '/spil/finale.js';
+import { TRIALS, trialOf } from '/spil/prove.js';
+import { Sound } from '/spil/fx.js';
+import { draw as cardDraw, cardEvents } from '/spil/kort.js';
+import { mount, unmount, sounds } from '/spil/ev.js';
+const $ = s => document.querySelector(s);
+const people = 'Asta,Simon,Freja,Malthe,Ida,Oskar,Clara,Viggo,Alma,Noah,Karla,Emil,Luna,William,Agnes,Carl,Ella,Victor,Sofie,Lucas'.split(',');
+let stop, sound;
+function run(kind, freeze) {
+  const n = Math.min(20, Math.max(1, +$('#n').value || 8)), seed = Math.floor(Math.random() * 1e9);
+  const names = Array.from({ length: n }, (_, i) => i % 3 === 2 ? people[i] : `${people[i]} + ${people[(i + 9) % 20]}`);
+  $('#show').hidden = false; const cv = $('#show canvas'), at = Date.now() + (freeze === undefined ? 2000 : 0), now = freeze === undefined ? Date.now : () => at + freeze * 1000;
+  let ev;
+  if (kind === 'finale') {
+    const teams = names.map((name, i) => ({ id: 't' + i, name, score: (2 * n - i * 1.5 + 6) * 6000 })); if ($('#tie').checked && n > 1) teams[1].score = teams[0].score;
+    const f = { at, seed: freeze === undefined ? seed : 7, teams, winners0: teams.filter(t => t.score === teams[0].score).map(t => t.id) };
+    stop = finale(cv, f, now); ev = finaleEvents(f);
+  } else {
+    const p = freeze === undefined ? seed % 10 : 3, person = p % 2 === 1, list = person ? names.flatMap(x => x.split(' + ')) : names;
+    const w = { at, seed, p, w: seed % list.length, names: list, penalties: Array.from({ length: 10 }, (_, i) => ({ text: 'Straf ' + (i + 1) })) };
+    stop = wheel(cv, w, now); ev = wheelEvents(w);
+  }
+  if (freeze === undefined) { sound = new Sound(); sound.play(ev, -2); }
+}
+const CARDS = { bund: ['BUND!', 'Hjulet vælger et hold. Hele holdet bunder.'], rov: ['MENNESKEROV', 'Hjulet vælger et hold. De stjæler en spiller fra et andet hold.'], likely: ['MOST LIKELY', 'Fem udsagn. Alle stemmer. Vinderen drikker.'], gidsel: ['GIDSLET', 'Hjulet vælger kidnapperne. De tager en modstander som gidsel.'], dom: ['DOMMEDAGSHJULET', 'Ét hold mister ALLE deres point.'], skat: ['SKATTEFAR', 'Førerholdet betaler 1.500 point til hvert af de andre hold.'], boks: ['DEN SORTE BOKS', 'Plus eller minus 5.000 point. Behold den, eller giv den væk.'], del: ['DEL ELLER STJÆL', 'Hjulet vælger to hold. De vælger i hemmelighed.'], bombe: ['BOMBEN', 'Send den til et andet hold, før den springer. Den koster 4.000 point.'], auktion: ['AUKTIONEN', 'Hjulet vælger et hold. De skal sælge en af deres egne.'] };
+const M = [0, 6, 13].map((char, i) => ({ id: 'x' + i, name: people[i], char }));
+const SCENES = { 'Lykkehjulet': 'hjul', 'Dommedagshjulet': 'dom', 'Afstemning': ['likely', 'vote', { head: 'MOST LIKELY', text: 'Hvem er mest likely til at komme hjem med en hund uden at have spurgt nogen?', figs: [] }, 15], 'Gidsel': ['gidsel', 'pick', { head: 'GIDSEL', text: 'Asta er gidsel og må ikke sige et ord.', figs: M.slice(0, 1), jail: true }], 'Boksen': ['boks', 'open', { head: 'DEN SORTE BOKS', text: 'Asta + Simon beholder boksen. Den åbnes nu …', figs: M.slice(0, 2), box: true }], 'Bombe tikker': ['bombe', 'pick', { head: 'BOMBEN', text: 'Simon har bomben!', figs: M.slice(1, 2), bomb: true }], 'Bombe springer': ['bombe', 'done', { head: 'BANG!', text: 'Bomben sprang hos Simon.', figs: M.slice(1, 2), bang: true }], 'Desertøren': ['desert', 'desert', { head: 'DESERTØREN', text: 'Freja er helt alene. Hold med mindst tre kan lade en spiller skifte.', figs: M.slice(2) }, 10], 'Muldvarpe-besked': ['mole', 'done', { head: 'MULDVARPE!', text: 'Der er muldvarper iblandt os.', figs: [] }] };
+$('#kort').innerHTML = Object.entries(CARDS).map(([k, [n]]) => `<button data-c="${k}">${n}</button>`).join('') + Object.keys(SCENES).map(n => `<button data-s="${n}">${n}</button>`).join('');
+$('#kort').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.c ? card(b.dataset.c) : scene(SCENES[b.dataset.s]); };
+function card(k, t) { end(); const at = Date.now(), ev = { id: 1 + Math.floor(Math.random() * 99), card: k, name: CARDS[k][0], text: CARDS[k][1], n: 10, at }; $('#show').hidden = false; stop = cardDraw($('#show canvas'), ev, t === undefined ? Date.now : () => at + t * 1000); if (t === undefined) { sound = new Sound(); sound.play(cardEvents(ev), 0); } }
+function scene(x, t) {
+  end(); const at = Date.now();
+  if (typeof x === 'string') { const names = ['Asta + Simon', 'Freja + Malthe', 'Ida', 'Oskar + Clara'], w = { solo: true, at, seed: Math.floor(Math.random() * 1e6), p: 0, penalties: [{ text: x === 'dom' ? 'Mister ALLE point' : 'Bund!' }], names, chars: [[0, 6], [13, 2], [9], [4, 17]], w: Math.floor(Math.random() * 4), ...(x === 'dom' ? { doom: 1, free: 'ALLE GÅR FRI' } : {}) }; $('#show').hidden = false; stop = wheel($('#show canvas'), w, t === undefined ? Date.now : () => at + t * 1000); if (t === undefined) { sound = new Sound(); sound.play(wheelEvents(w), 0); } return; }
+  const ev = { id: at, card: x[0], stage: x[1], scr: x[2], until: x[3] ? at + x[3] * 1000 : 0 }; document.body.classList.add('gm'); mount($('#ev'), ev, Date.now, null); $('#ev').insertAdjacentHTML('beforeend', '<div id="evbar"><button>Luk</button></div>'); $('#evbar').onclick = end; sound = new Sound(); sound.play(sounds(ev), 0);
+}
+const end = () => { unmount($('#ev')); stop?.(); stop = null; sound?.stop(); sound = null; $('#show').hidden = true; };
+$('#scener').innerHTML = Object.entries(TRIALS).filter(([k]) => k !== 'finale').map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('');
+$('#scener').onclick = e => { const k = e.target.dataset.t; if (!k) return; end(); const x = trialOf(k, Date.now() + 300); $('#show').hidden = false; stop = x.run($('#show canvas'), Date.now, () => setTimeout(end)); sound = new Sound(); sound.play(x.events, -0.3); };
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => run(b.dataset.k));
+$('#stop').onclick = end;
+window.demoCard = card; window.demoScene = scene;
+window.demo = (kind, t) => { end(); run(kind, t); }; // frys et billede: demo('finale', 47)
+</script>
+</body>
+</html>
