@@ -113,30 +113,31 @@ n(45, SPORT, '', 'Rekorden, der blev sat i London', ['Et maraton under to timer'
 n(46, SPORT, '', 'Landsholdsstjernen, der stoppede i december', ['Christian Eriksen', 'Kasper Schmeichel', 'Simon Kjær', 'Thomas Delaney'],
   'Christian Eriksen stopper karrieren', ['Hjertestarter', 'Nephew', '04NHOgkM0y4raFQD1PjQZW', 15]);
 
+// Vi udelader Christian Eriksen fra årets søgninger og Dolly Parton og Andrea Vagn Jensen fra underholdning.
 // Googles Year in Search 2026 for Danmark. Samme svar på to lister er sprunget over, og næste plads er rykket op.
-n(49, TREND, 'Top Trends', 'Hvad var den mest trending søgning i temaet Top Trends? Alle fire svar giver point, flest til den mest googlede.',
+n(49, TREND, 'Årets søgninger', 'Hvilken søgning steg mest i popularitet? Alle svar giver point.',
   ['Kandidattest', 'Solformørkelse', 'Sønderthon 2.0', 'Fødevarecheck'],
-  'Kandidattest toppede Googles Top Trends. Christian Eriksen er sprunget over her, fordi han også er nr. 1 blandt personer, så Fødevarecheck fra 5. pladsen er med i stedet.',
+  'Kandidattest toppede årets søgninger i Danmark.',
   ['Take A Chance On Me', 'ABBA', '5BckPAYcKEJuYs1eV1BHHe', 12], true);
-n(50, TREND, 'People', 'Hvad var den mest trending søgning i temaet People? Alle fire svar giver point, flest til den mest googlede.',
+n(50, TREND, 'Personer', 'Hvilket navn steg mest i popularitet på Google? Alle svar giver point.',
   ['Christian Eriksen', 'Dolly Parton', 'Andrea Vagn Jensen', 'Cecilie Liv Hansen'],
-  'Christian Eriksen var årets mest trending person på Google.',
+  'Christian Eriksen toppede listen over personer.',
   ['Heart Of Glass', 'Blondie', '4v2rkl1mC3zVAz0nXMx9r4', 40], true);
-n(51, TREND, 'Entertainment', 'Hvad var den mest trending søgning i temaet Entertainment? Alle fire svar giver point, flest til den mest googlede.',
+n(51, TREND, 'Underholdning', 'Hvad steg mest i popularitet inden for underholdning? Alle svar giver point.',
   ['GTA 6', 'Alle Elsker Rasmus', 'Hayden Panettiere', 'The Odyssey'],
-  'GTA 6 toppede underholdning. Dolly Parton og Andrea Vagn Jensen er sprunget over, fordi de allerede er med under personer, så Hayden Panettiere og The Odyssey er rykket op.',
+  'GTA 6 toppede listen over underholdning.',
   ['Welcome To The Jungle', "Guns N' Roses", '0G21yYKMZoHa30cYVi1iA8', 40], true);
-n(52, TREND, 'Why...?', 'Hvad var den mest trending søgning i temaet Why...? Alle fire svar giver point, flest til den mest googlede.',
+n(52, TREND, 'Hvorfor …?', 'Hvilket hvorfor-spørgsmål steg mest i popularitet? Alle svar giver point.',
   ['Hvorfor pinse?', 'Hvorfor må man ikke kigge på solformørkelse?', 'Hvorfor angreb USA Venezuela?', 'Hvorfor har Macron solbriller på?'],
-  'Hvorfor pinse? var den mest trending hvorfor-søgning.',
+  '»Hvorfor pinse?« toppede listen.',
   ['Oh Happy Day', 'The Edwin Hawkins Singers', '0IuRMZDjB97rSGrhQsiMMz', 20], true);
-n(53, TREND, 'What...?', 'Hvad var den mest trending søgning i temaet What...? Alle fire svar giver point, flest til den mest googlede.',
+n(53, TREND, 'Hvad …?', 'Hvilket hvad-spørgsmål steg mest i popularitet? Alle svar giver point.',
   ['Hvad er en kongelig undersøger?', 'Hvad tid er der solformørkelse?', 'Hvad er hantavirus?', 'Hvad skal jeg stemme?'],
-  'Hvad er en kongelig undersøger? var den mest trending hvad-søgning.',
+  '»Hvad er en kongelig undersøger?« toppede listen.',
   ['Royals', 'Lorde', '4SDWMFvYJKtK1QPhIOeZhd', 42], true);
-n(54, TREND, 'Who...?', 'Hvad var den mest trending søgning i temaet Who...? Alle fire svar giver point, flest til den mest googlede.',
+n(54, TREND, 'Hvem …?', 'Hvilket hvem-spørgsmål steg mest i popularitet? Alle svar giver point.',
   ['Hvem vandt valget?', 'Hvem får fødevarecheck?', 'Hvem vandt Eurovision?', 'Hvem skal jeg stemme på?'],
-  'Hvem vandt valget? var den mest trending hvem-søgning.',
+  '»Hvem vandt valget?« toppede listen.',
   ['We Are the Champions', 'Queen', '0saBeiGcu2dECTvAknHPzL', 8], true);
 
 export default list;

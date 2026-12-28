@@ -27,7 +27,7 @@ Musikken afspilles med Spotifys indlejrede afspiller på værtens skærm. Der er
 
 | Fil | Indhold |
 | --- | --- |
-| `quiz/songs.js` | Spørgsmål, svar, sange og starttider. I Google Trends-spørgsmålene giver alle fire svar point, flest til den mest googlede |
+| `quiz/songs.js` | Spørgsmål, svar, sange og starttider. I Google Trends-spørgsmålene giver alle fire svar point, flest til den søgning, der steg mest i popularitet |
 | `quiz/likely.js` | Udsagn til "Hvem er mest likely til at ..." |
 | `quiz/cards.js` | Overraskelseskort og pointbeløb |
 | `quiz/worker.js` | Server og spilregler |

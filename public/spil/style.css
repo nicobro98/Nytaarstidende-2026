@@ -103,3 +103,18 @@ fieldset.room { margin: 12px 0; }
 /* spørgsmålet på telefonen: alle fire svar skal kunne ses uden at rulle */
 .smal { background: var(--field); font: 800 16px/1.2 var(--sans); padding: 9px 16px; } .play .spm { padding-top: 10px; } .play .spm h1 { font-size: clamp(22px, 6.6vw, 30px); line-height: 1.12; margin: 4px 0 12px; text-wrap: balance; } .play .spm .kah { gap: 8px; } .play .spm .kah button { min-height: 62px; padding: 7px 12px; }
 .player { position: relative; } .play .player .fjern { position: absolute; top: -6px; right: -6px; width: 44px; height: 44px; margin: 0; padding: 0; font: 900 24px/1 var(--sans); background: none; color: var(--ink); display: grid; place-items: center; } .play .player .fjern[hidden] { display: none; } .player .fjern::before { content: ''; position: absolute; inset: 7px; background: #ffd21f; clip-path: polygon(6% 0, 100% 8%, 92% 100%, 0 90%); z-index: -1; } .player .fjern { isolation: isolate; }
+
+@media (max-height: 650px) {
+  .play .spm.trend { padding: 6px 12px; }
+  .spm.trend .tidbar { margin-bottom: 6px; }
+  .play .spm.trend h1 { font-size: 20px; margin-bottom: 8px; }
+  .play .spm.trend .kah { gap: 6px; }
+  .play .spm.trend .kah button {
+    grid-template-columns: 36px 1fr;
+    gap: 8px;
+    min-height: 52px;
+    padding: 5px 10px;
+    font-size: 16px;
+  }
+  .spm.trend .kah button b { font-size: 30px; line-height: 36px; }
+}
