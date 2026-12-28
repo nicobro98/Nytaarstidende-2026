@@ -219,7 +219,7 @@ function paint() {
   if (s.phase === 'lobby') {
     playing = null; embed();
     const cats = [...new Set(s.songs.map(x => x.cat))], on = s.songs.length - s.off.length;
-    set('#top', `<p>Gå til <b>${esc(location.host)}/nytår</b> og skriv koden</p><div class="field">${letters(s.code)}</div><div class="row">${btn(`Start spillet (${on} sange)`, { t: 'start' }, 'main')}<a href="/spil/demo.html" target="_blank">Prøv animationerne</a></div>${onStage() ? '' : roomBox()}`);
+    set('#top', `<p>Spilkode</p><div class="field">${letters(s.code)}</div><div class="row">${btn(`Start spillet (${on} sange)`, { t: 'start' }, 'main')}<a href="/spil/demo.html" target="_blank">Prøv animationerne</a></div>${onStage() ? '' : roomBox()}`);
     if (hidden()) { set('#app', `<p>${peekBtn()}</p>`); return; }
     const openCats = [...document.querySelectorAll('#app details')].map(d => d.open);
     set('#app', `<div class="row">${s.big ? peekBtn() : ''}</div><h2>Nyheder med i spillet</h2>` + cats.map(c => {
@@ -273,7 +273,7 @@ let stopScene, idle;
 const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
 function look() { // det, scenen tegner efter
   if (!s) return null; const q = s.phase === 'q', id = s.order[s.cur], x = q && s.songs.find(y => y.id === id);
-  return { phase: s.phase, key: s.phase + (q ? s.n : ''), n: s.n, total: s.total, code: s.code, host: location.host, join: `${location.origin}/nytaar?k=${s.code}`, cat: x?.cat, sub: x?.sub, ask: x?.ask, news: x?.news, song: x?.song, color: q ? FIELD[x.cat] : s.phase === 'ready' ? '#ff8a1f' : s.phase === 'review' ? '#ff9ec4' : '#ffd21f', teams: s.teams, done: new Set(q ? s.teams.filter(t => s.answers[id]?.[t.id]).map(t => t.id) : []), open: s.open, playing: isPlaying, cue: !!cue || wantPlay, now: net.now(), quiz: s.quiz, kort: s.kort, muld: s.muld };
+  return { phase: s.phase, key: s.phase + (q ? s.n : ''), n: s.n, total: s.total, code: s.code, join: `${location.origin}/nytaar?k=${s.code}`, cat: x?.cat, sub: x?.sub, ask: x?.ask, news: x?.news, song: x?.song, color: q ? FIELD[x.cat] : s.phase === 'ready' ? '#ff8a1f' : s.phase === 'review' ? '#ff9ec4' : '#ffd21f', teams: s.teams, done: new Set(q ? s.teams.filter(t => s.answers[id]?.[t.id]).map(t => t.id) : []), open: s.open, playing: isPlaying, cue: !!cue || wantPlay, now: net.now(), quiz: s.quiz, kort: s.kort, muld: s.muld };
 }
 function theatre() {
   const on = onStage() && !s.ev && ['lobby', 'ready', 'q', 'review'].includes(s.phase); document.body.classList.toggle('scene', on); $('main').inert = on; $('#scene').hidden = $('#dock').hidden = !on;
