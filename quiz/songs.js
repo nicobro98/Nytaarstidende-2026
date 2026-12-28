@@ -115,27 +115,27 @@ n(46, SPORT, '', 'Landsholdsstjernen, der stoppede i december', ['Christian Erik
 
 // Vi udelader Christian Eriksen fra årets søgninger og Dolly Parton og Andrea Vagn Jensen fra underholdning.
 // Googles Year in Search 2026 for Danmark. Samme svar på to lister er sprunget over, og næste plads er rykket op.
-n(49, TREND, 'Årets søgninger', 'Hvilken søgning steg mest i popularitet? Alle svar giver point.',
+n(49, TREND, 'Årets søgninger', 'Hvilken søgning steg mest i popularitet?',
   ['Kandidattest', 'Solformørkelse', 'Sønderthon 2.0', 'Fødevarecheck'],
   'Kandidattest toppede årets søgninger i Danmark.',
   ['Take A Chance On Me', 'ABBA', '5BckPAYcKEJuYs1eV1BHHe', 12], true);
-n(50, TREND, 'Personer', 'Hvilket navn steg mest i popularitet på Google? Alle svar giver point.',
+n(50, TREND, 'Personer', 'Hvilket navn steg mest i popularitet på Google?',
   ['Christian Eriksen', 'Dolly Parton', 'Andrea Vagn Jensen', 'Cecilie Liv Hansen'],
   'Christian Eriksen toppede listen over personer.',
   ['Heart Of Glass', 'Blondie', '4v2rkl1mC3zVAz0nXMx9r4', 40], true);
-n(51, TREND, 'Underholdning', 'Hvad steg mest i popularitet inden for underholdning? Alle svar giver point.',
+n(51, TREND, 'Underholdning', 'Hvad steg mest i popularitet inden for underholdning?',
   ['GTA 6', 'Alle Elsker Rasmus', 'Hayden Panettiere', 'The Odyssey'],
   'GTA 6 toppede listen over underholdning.',
   ['Welcome To The Jungle', "Guns N' Roses", '0G21yYKMZoHa30cYVi1iA8', 40], true);
-n(52, TREND, 'Hvorfor …?', 'Hvilket hvorfor-spørgsmål steg mest i popularitet? Alle svar giver point.',
+n(52, TREND, 'Hvorfor …?', 'Hvilket hvorfor-spørgsmål steg mest i popularitet?',
   ['Hvorfor pinse?', 'Hvorfor må man ikke kigge på solformørkelse?', 'Hvorfor angreb USA Venezuela?', 'Hvorfor har Macron solbriller på?'],
   '»Hvorfor pinse?« toppede listen.',
   ['Oh Happy Day', 'The Edwin Hawkins Singers', '0IuRMZDjB97rSGrhQsiMMz', 20], true);
-n(53, TREND, 'Hvad …?', 'Hvilket hvad-spørgsmål steg mest i popularitet? Alle svar giver point.',
+n(53, TREND, 'Hvad …?', 'Hvilket hvad-spørgsmål steg mest i popularitet?',
   ['Hvad er en kongelig undersøger?', 'Hvad tid er der solformørkelse?', 'Hvad er hantavirus?', 'Hvad skal jeg stemme?'],
   '»Hvad er en kongelig undersøger?« toppede listen.',
   ['Royals', 'Lorde', '4SDWMFvYJKtK1QPhIOeZhd', 42], true);
-n(54, TREND, 'Hvem …?', 'Hvilket hvem-spørgsmål steg mest i popularitet? Alle svar giver point.',
+n(54, TREND, 'Hvem …?', 'Hvilket hvem-spørgsmål steg mest i popularitet?',
   ['Hvem vandt valget?', 'Hvem får fødevarecheck?', 'Hvem vandt Eurovision?', 'Hvem skal jeg stemme på?'],
   '»Hvem vandt valget?« toppede listen.',
   ['We Are the Champions', 'Queen', '0saBeiGcu2dECTvAknHPzL', 8], true);
