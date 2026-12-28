@@ -65,8 +65,19 @@ document.addEventListener('click', e => {
   const d = b.dataset.do;
   if (d === 'new') newGame();
   if (d === 'peek') { peek = hidden(); render(); }
-  if (d === 'play' && spot) { if (Date.now() < loading) wantPlay = true; else if (isPlaying) spot.pause(); else if (!cue) { const id = spotUri, go = () => { cue = 0; if (spotUri !== id || s?.ev || s?.phase !== 'q') return; started ? spot.resume() : spot.play(); started = true; }; if (onStage()) cue = setTimeout(go, 500); else go(); } } // storskærm: nålen når tilbage på pladen, før musikken fortsætter
-  if (d === 'zero' && spot && Date.now() >= loading) { seekTo = 0; spot.pause(); isPlaying = false; loading = Date.now() + 4000; wantPlay = true; const id = spotUri; setTimeout(() => spotUri === id && spot.loadUri(uri(id)), 120); } // Spotify ignorerer seek(0)
+  if (d === 'play' && spot) {
+    if (Date.now() < loading) wantPlay = true;
+    else if (isPlaying) spot.pause();
+    else if (spot === spotify) {
+      // Send direkte fra klikket, så browseren registrerer brugerens handling.
+      wantPlay = false;
+      playSpotify();
+    } else if (!cue) {
+      const id = spotUri, go = () => { cue = 0; if (spotUri !== id || s?.ev || s?.phase !== 'q') return; file.play(); };
+      if (onStage()) cue = setTimeout(go, 500); else go();
+    }
+  }
+  if (d === 'zero' && spot && Date.now() >= loading) { resetProgress(); seekTo = 0; spot.pause(); isPlaying = false; loading = Date.now() + 4000; wantPlay = true; const id = spotUri; setTimeout(() => spotUri === id && spot.loadUri(uri(id)), 120); } // Spotify ignorerer seek(0)
   if (d === 'closeshow') { closed = s.final.at; closeShow(); render(); }
   if (d === 'stik') { // prøve fra lobbyen eller genudsendelse. Kun på denne skærm
     const at = net.now() + 300, old = s.phase === 'final' && s.final.stabs?.at(+b.dataset.i), f = old ? { ...old, at } : null, x = f ? { at, run: (c, now, end) => sceneRun(c, f, now, end), events: sceneEvents(f) } : trialOf(b.dataset.k, at);
@@ -105,23 +116,65 @@ const file = { play() { tape.play().catch(() => label()); }, resume() { this.pla
   tape.src = start ? `${u}#t=${start}` : u; tape.load(); } }, blobs = {};
 tape.addEventListener('canplay', () => { if (spot !== file || !loading) return; loading = 0; if (wantPlay) { wantPlay = false; started = true; file.play(); } });
 for (const e of ['playing', 'pause', 'ended']) tape.addEventListener(e, () => { if (spot !== file || Date.now() < loading) return; isPlaying = e === 'playing'; if (isPlaying) started = true; label(); });
+// En afspiller kan stå stille, selv om Spotify melder isPaused=false.
+let lastPosition = 0, progressTimer, waiting = false, stalled = false;
+function resetProgress() {
+  clearTimeout(progressTimer);
+  lastPosition = 0;
+  waiting = stalled = false;
+}
+function watchProgress() {
+  clearTimeout(progressTimer);
+  progressTimer = setTimeout(() => {
+    if (spot !== spotify || s?.phase !== 'q' || s.ev) return;
+    wantPlay = false;
+    stalled = true;
+    waiting = isPlaying = false;
+    label();
+    wake();
+  }, 5000);
+}
+function playSpotify() {
+  const retry = stalled;
+  stalled = false;
+  waiting = true;
+  watchProgress();
+  label();
+  if (started && !retry) spotify.resume();
+  else spotify.play();
+}
 window.onSpotifyIframeApiReady = api => api.createController($('#spot'), { uri: 'spotify:track:4w3tQBXhn5345eUXDGBWZG', width: '100%', height: 152 }, c => {
   spotify = c; if (spot !== file) spotUri = '';
-  c.addListener('ready', () => { if (spot !== c) return; loading = 0; if (wantPlay) { wantPlay = false; started = true; c.play(); } });
+  c.addListener('ready', () => { if (spot !== c || !spotUri || s?.phase !== 'q') return; loading = 0; if (wantPlay) { wantPlay = false; playSpotify(); } });
   c.addListener('playback_update', e => {
-    const { isPaused, position, duration } = e.data; if (spot !== c || Date.now() < loading) return; // sen besked fra den forrige sang
-    if (!isPaused) started = true; isPlaying = !isPaused; label();
-    if (seekTo && isPlaying && duration && (position || duration < 40000)) { if (duration < 40000) c.seek(0); else if (position < seekTo * 1000 - 2000) c.seek(seekTo); seekTo = 0; } // reserve, hvis afspilleren overser starttiden. 30-sekunders smagsprøver er allerede klippet
+    const { isPaused, isBuffering, position, duration, playingURI } = e.data;
+    if (spot !== c || !spotUri || Date.now() < loading || (playingURI && playingURI !== uri(spotUri))) return;
+    if (isPaused || (duration > 0 && position >= duration)) {
+      resetProgress();
+      isPlaying = false;
+      if (duration > 0 && position >= duration) started = false;
+    } else if (!isBuffering && position > lastPosition) {
+      started = isPlaying = true;
+      waiting = stalled = false;
+      watchProgress();
+    } else if (!stalled && (isBuffering || !isPlaying)) {
+      if (!waiting) watchProgress();
+      waiting = true;
+      isPlaying = false;
+    }
+    lastPosition = position ?? 0;
+    label();
+    if (seekTo && isPlaying && duration && (position || duration < 40000)) { if (duration >= 40000 && position < seekTo * 1000 - 2000) c.seek(seekTo); seekTo = 0; } // reserve, hvis afspilleren overser starttiden. 30-sekunders smagsprøver er allerede klippet
   });
   embed();
 });
 document.head.append(Object.assign(document.createElement('script'), { src: 'https://open.spotify.com/embed/iframe-api/v1', async: true }));
-const label = () => { for (const b of document.querySelectorAll('[data-do=play]')) b.textContent = isPlaying ? 'Pause' : started ? 'Fortsæt sangen' : 'Tryk for at afspille'; };
-function hush() { if (isPlaying || wantPlay) { was = true; wantPlay = false; isPlaying = false; spot?.pause(); label(); } } // værten går videre: stop musikken med det samme
+const label = () => { for (const b of document.querySelectorAll('[data-do=play]')) b.textContent = !spot ? 'Spotify ikke klar' : stalled ? 'Prøv Spotify igen' : waiting ? 'Henter lyd …' : isPlaying ? 'Pause' : started ? 'Fortsæt sangen' : 'Tryk for at afspille'; };
+function hush() { if (isPlaying || wantPlay || waiting) { resetProgress(); was = true; wantPlay = false; isPlaying = false; spot?.pause(); label(); } } // værten går videre: stop musikken med det samme
 function embed() {
-  const id = playing, show = id && s?.phase === 'q'; $('#player').hidden = !show; if (!show) { if (isPlaying) spot?.pause(); isPlaying = resume = was = wantPlay = false; spotUri = ''; set('#links', ''); return; }
+  const id = playing, show = id && s?.phase === 'q'; $('#player').hidden = !show; if (!show) { if (isPlaying || waiting) spot?.pause(); resetProgress(); isPlaying = resume = was = wantPlay = false; spotUri = ''; set('#links', ''); return; }
   const next = isFile(id) ? file : spotify; if (spot !== next) { spot?.pause(); spot = next; }
-  if (spot && spotUri !== id) { spotUri = id; spot.pause(); isPlaying = started = was = false; seekTo = s.songs.find(x => x.song.src === id)?.song.start ?? 0; loading = Date.now() + 4000; wantPlay = !s.ev; setTimeout(() => spotUri === id && spot.loadUri(uri(id), false, seekTo), 120); }
+  if (spot && spotUri !== id) { resetProgress(); spotUri = id; spot.pause(); isPlaying = started = was = false; seekTo = s.songs.find(x => x.song.src === id)?.song.start ?? 0; loading = Date.now() + 4000; wantPlay = !s.ev; if (wantPlay && spot === spotify) { waiting = true; watchProgress(); } setTimeout(() => spotUri === id && spot.loadUri(uri(id), false, seekTo), 120); }
   $('#spotwrap').hidden = isFile(id); $('#spotwrap').className = veiled() ? 'veil' : '';
   set('#links', `<div class="row"><button data-do="play"></button><button data-do="zero">Fra starten</button>${veiled() || isFile(id) ? '' : `<span class="small"><a href="spotify:track:${id}">Åbn i Spotify-appen</a> · <a href="https://open.spotify.com/track/${id}" target="_blank" rel="noopener">Åbn i browseren</a> · Hører du kun 30 sekunder? <a href="https://accounts.spotify.com/login" target="_blank" rel="noopener">Log ind på Spotify</a> og genindlæs siden.</span>`}</div>`); label();
 }
@@ -129,8 +182,8 @@ setInterval(() => { if (s?.final?.stage === 'tie' && s.final.due && net.now() > 
 
 function event() { // et kort, Desertøren eller Muldvarperne er i gang
   const e = s.ev, k = e && e.id + e.stage + (e.scr?.q ?? '') + (e.scr?.head ?? '') + (e.w?.at ?? '');
-  if (!e) { if (evKey) { evKey = null; unmount($('#ev')); $('#evbar').hidden = true; sound?.stop(); sound = null; if (resume && s.phase === 'q' && spotUri === src()) started ? spot.resume() : (started = true, spot.play()); resume = false; } return false; }
-  if (isPlaying || was || wantPlay) { resume = !e.pause; if (isPlaying) spot?.pause(); isPlaying = was = wantPlay = false; }
+  if (!e) { if (evKey) { evKey = null; unmount($('#ev')); $('#evbar').hidden = true; sound?.stop(); sound = null; if (resume && s.phase === 'q' && spotUri === src()) spot === spotify ? playSpotify() : file.play(); resume = false; } return false; }
+  if (isPlaying || was || wantPlay || waiting) { resume = !e.pause; if (isPlaying || waiting) spot?.pause(); resetProgress(); isPlaying = was = wantPlay = false; }
   if (e.scr) {
     closeShow2(); mount($('#ev'), e, net.now, null);
     if (evKey !== k) { const old = sound; sound = new Sound(); old?.stop(); sound.play(sounds(e), Math.max(0, (net.now() - e.at) / 1000)); }
