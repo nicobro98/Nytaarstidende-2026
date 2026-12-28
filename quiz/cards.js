@@ -14,6 +14,7 @@ const ms = x => x * TEMPO, rnd = n => Math.floor(Math.random() * n), pick = a =>
 const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 
 export const CARDS = {
+  uddel: ['DU BESTEMMER!', 'Hjulet vælger en spiller, der bestemmer, hvilken modstander der skal bunde én genstand.'],
   bund: ['BUND!', 'Hjulet vælger et hold. Hele holdet bunder.'],
   rov: ['MENNESKEROV', 'Hjulet vælger et hold. De stjæler en spiller fra et andet hold.'],
   likely: ['MOST LIKELY', 'Fem udsagn. Alle stemmer. Vinderen drikker.'],
@@ -25,15 +26,15 @@ export const CARDS = {
   bombe: ['BOMBEN', `Send den til et andet hold, før den springer. Den koster ${nf(VALUE.bomb)} point.`],
   auktion: ['AUKTIONEN', 'Hjulet vælger et hold. De skal sælge en af deres egne.'],
 };
-const EARLY = ['rov', 'likely', 'auktion'], ANY = ['bund', 'gidsel', 'skat', 'boks', 'del', 'bombe'];
+const EARLY = ['rov', 'likely', 'auktion'], ANY = ['bund', 'uddel', 'gidsel', 'skat', 'boks', 'del', 'bombe'];
 const WORDS = [['hybridkrig', /hybrid\s*-?krig/], ['synergi', /synergi/], ['lurendrejer', /lurendrej/], ['maxxe', /maxx/]];
 const and = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' og ' + a.at(-1));
 const people = ms => ms.map(({ id, name, char }) => ({ id, name, char }));
 
-// Hvilke sange (0-baseret) der afbrydes: 2-4 sange mellem hvert kort, Dommedag lige før slutningen.
-// Planen går altid op: alle 10 kort, hvis der er sange nok, ellers så mange, der er plads til.
+// Hvilke sange (0-baseret) der afbrydes: Dommedag lige før slutningen.
+// Planen går altid op: alle kort, hvis der er sange nok, ellers så mange, der er plads til.
 // Er der færre kort (fx når alle spiller alene), bliver der lidt længere imellem, så de stadig rækker hele aftenen.
-export function plan(n, cards = 10, dom = true) {
+export function plan(n, cards = Object.keys(CARDS).length, dom = true) {
   if (n < 4 || !cards) return { list: [], doom: -1, half: n };
   const end = n - 2 - (n > 40 ? rnd(3) : 0), count = Math.min(cards, Math.floor(end / 2)), max = count > 1 ? Math.max(4, Math.ceil((end - 6) / (count - 1))) : 4;
   const low = Math.max(1, end - (count - 1) * max), high = Math.max(low, Math.min(4, end - (count - 1) * 2));
@@ -155,7 +156,8 @@ export class Cards {
       case 'gidsel': return this.spin(ts, 'kidnap', 'Kidnapperne');
       case 'boks': return this.spin(ts, 'boks', 'Den sorte boks');
       case 'del': return this.spin(ts, 'del1', 'Del eller stjæl');
-      case 'bombe': return this.spin(ts.flatMap(t => t.members.map(m => ({ m, t }))), 'bombe', 'Bomben');
+      case 'uddel':
+      case 'bombe': return this.spin(ts.flatMap(t => t.members.map(m => ({ m, t }))), ev.card, ev.card === 'uddel' ? 'Du bestemmer!' : 'Bomben');
       case 'auktion': return this.spin(ts.filter(t => t.members.length > 1), 'saelg', 'Auktionen');
       case 'dom': { const p = this.points(), top = Math.max(...Object.values(p)); return this.spin(ts, 'fri', 'Mister ALLE point', { i: ts.indexOf(pick(ts.filter(t => p[t.id] === top))), text: 'ALLE GÅR FRI' }); }
       case 'skat': {
@@ -173,6 +175,7 @@ export class Cards {
     const f = this.find(ev.hit), t = f?.t ?? this.team(ev.hit); if (!t) return this.done('AFLYST', 'Holdet er her ikke længere.');
     ev.team = t.id; const nm = this.name(t);
     switch (ev.next) {
+      case 'uddel': return this.show('pick', 'DU BESTEMMER!', `${f.m.name} vælger en modstander, der skal bunde én genstand.`, [f.m]);
       case 'bund': return this.done('BUND!', `${nm} bunder alt, hvad de har i glasset.`, t.members, { drink: true });
       case 'rov': return this.show('pick', 'MENNESKEROV', `${nm} vælger, hvem de vil stjæle.`, t.members);
       case 'kidnap': return this.show('pick', 'KIDNAPPET', `${nm} vælger et gidsel.`, t.members);
@@ -251,6 +254,7 @@ export class Cards {
     if (ev.stage === 'desert') return tid !== ev.team && me.members.length > 2 ? { head: 'SKIFT HOLD', text: 'Tryk på den, der skifter. Den første vinder.', btns: me.members.map(p) } : null;
     if (ev.stage !== 'pick') return null;
     switch (ev.card) {
+      case 'uddel': return mine ? { head: 'HVEM BUNDER?', text: `${this.find(ev.hit).m.name}, vælg en modstander, der skal bunde én genstand.`, btns: foes.flatMap(t => t.members.map(p)) } : null;
       case 'rov': return mine ? { head: 'STJÆL EN', text: 'Vælg en spiller. Spilleren er jeres resten af aftenen.', btns: foes.filter(t => t.members.length > 1).flatMap(t => t.members.map(p)) } : null;
       case 'desert': { const max = Math.max(...foes.map(t => t.members.length)); return mine ? { head: 'HÆVN', text: 'Stjæl en fra det største hold.', btns: foes.filter(t => t.members.length === max).flatMap(t => t.members.map(p)) } : null; }
       case 'expose': return mine ? { head: 'HVEM BUNDER?', text: 'Vælg en af dem, der stemte på dig.', btns: ev.voters.map(p) } : null;
@@ -278,6 +282,7 @@ export class Cards {
     const v = m.v, me = this.team(tid), f = this.find(v), nm = this.name(me);
     if (ev.stage === 'desert') { const lone = this.team(ev.team), who = lone.members[0].name; if (!this.move(v, ev.team)) return; const d = this.pay(tid, ev.team, VALUE.desert, 'Desertøren'); return this.done('DESERTØR!', `${f.m.name} skifter til ${who} og tager ${nf(d)} point med.`, [f.m, ...lone.members.slice(0, 1)]); }
     switch (ev.card) {
+      case 'uddel': return this.done('BUND!', `${this.find(ev.hit).m.name} har valgt ${f.m.name}, som skal bunde én genstand.`, [f.m], { drink: true });
       case 'rov': case 'desert': { const old = this.name(f.t); return this.move(v, tid) && this.done(ev.card === 'rov' ? 'STJÅLET!' : 'HÆVNET!', `${f.m.name} er stjålet fra ${old} og spiller nu med ${nm}.`, [f.m]); }
       case 'expose': { const p = ev.voters.find(x => x.id === v), lines = ev.scr.lines; return this.done('BUND!', `${p.name} skal bunde.`, [p], { lines, drink: true }); }
       case 'gidsel':

@@ -4,7 +4,7 @@ import { TAU, clamp, lerp, prog, hash, inOut, outBack, outCubic, inCubic, stage,
 import { year, INK, PAPER, RED, SERIF, SANS, FIELDS, tick, memo, put, folk, headline, ransom, grain, misprint, turn } from './paper.js';
 export const DRAW_END = 16;
 const DEAL = 2, GATHER = 3.7, MIX = 4.4, FAN = 7.2, SLIDE = 8.3, RISE = 9.8, FLIP = 11.6;
-export const COLOR = { bund: '#ffd21f', rov: '#ff8a1f', likely: '#ff9ec4', gidsel: '#c7b4ff', dom: '#ff5a4f', skat: '#7fe0b0', boks: '#8fd3f0', del: '#b9d83c', bombe: '#ff8f8f', auktion: '#f0c98a', desert: '#e8c34a', mole: '#c49a6c', expose: '#ff9ec4' };
+export const COLOR = { uddel: '#66dccf', bund: '#ffd21f', rov: '#ff8a1f', likely: '#ff9ec4', gidsel: '#c7b4ff', dom: '#ff5a4f', skat: '#7fe0b0', boks: '#8fd3f0', del: '#b9d83c', bombe: '#ff8f8f', auktion: '#f0c98a', desert: '#e8c34a', mole: '#c49a6c', expose: '#ff9ec4' };
 
 const O = (c, col, x, y, rx, ry = rx, r = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, r, 0, TAU); c.fillStyle = col; c.fill(); };
 const P = (c, col, ...p) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fillStyle = col; c.fill(); };
@@ -12,6 +12,13 @@ const L = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap
 const T = (c, s, x, y, z, col, f = SANS, w = 900) => { c.font = `${w} ${z}px ${f}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); };
 const doll = (c, char, x, y, u, state = 'idle', rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(u, u); put(c, folk(0, { char, seed: 1 }, state, 2)); c.restore(); };
 const ART = { // tegnet omkring (0,0), ca. 380 x 300
+  uddel(c) {
+    for (const [r, col] of [[144, RED], [116, PAPER], [88, RED], [60, PAPER], [32, RED]]) O(c, col, 0, 0, r);
+    P(c, INK, -57, -94, 57, -94, 42, 94, -42, 94);
+    P(c, '#ffb21f', -45, -54, 45, -54, 34, 84, -34, 84);
+    for (let i = 0; i < 5; i++) O(c, '#fff', -40 + i * 20, -69, 17);
+    T(c, '1', 0, 22, 86, INK);
+  },
   bund(c) { for (const [x, r, k] of [[-95, -0.25, 0], [95, 0.25, 1], [0, 0, 2]]) { c.save(); c.translate(x, 20); c.rotate(r); P(c, '#fff', -62, -120, 62, -120, 44, 110, -44, 110); P(c, ['#e2001f', '#ff8a1f', '#e8a400'][k], -52, -70, 52, -70, 40, 102, -40, 102); for (let i = 0; i < 9; i++) O(c, 'rgba(255,255,255,.7)', -30 + (i * 23) % 62, -50 + (i * 37) % 130, 5); for (let i = 0; i < 5; i++) O(c, '#fff', -44 + i * 22, -76, 17); c.restore(); } },
   rov(c) { doll(c, 1, 0, 150, 1.5, 'fear'); for (const s of [-1, 1]) { c.save(); c.scale(s, 1); P(c, INK, 200, -60, 200, 40, 110, 20, 100, -30); for (let i = 0; i < 4; i++) L(c, INK, 24, 112, -28 + i * 18, 44 - i * 4, -44 + i * 26); c.restore(); } },
   likely(c) { doll(c, 7, 0, 150, 1.3, 'near'); for (let i = 0; i < 7; i++) { const a = -Math.PI + i * Math.PI / 6; c.save(); c.rotate(a); c.translate(105, 0); L(c, ['#2f6bff', RED, '#00a35c', '#8b4dff'][i % 4], 34, 80, 0, 40, 0); L(c, '#f3b996', 15, 34, -6, -4, -6); O(c, '#f3b996', 40, 4, 19); c.restore(); } },
