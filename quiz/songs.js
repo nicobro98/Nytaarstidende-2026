@@ -126,7 +126,7 @@ n(50, TREND, 'Personer', 'Hvilket navn steg mest i popularitet på Google?',
 n(51, TREND, 'Underholdning', 'Hvad steg mest i popularitet inden for underholdning?',
   ['GTA 6', 'Alle Elsker Rasmus', 'Hayden Panettiere', 'The Odyssey'],
   'GTA 6 toppede listen over underholdning.',
-  ['Welcome To The Jungle', "Guns N' Roses", '0G21yYKMZoHa30cYVi1iA8', 40], true);
+  ['Run Away With Me', 'Carly Rae Jepsen', '7xGfFoTpQ2E7fRF5lN10tr', 0], true);
 n(52, TREND, 'Hvorfor …?', 'Hvilket hvorfor-spørgsmål steg mest i popularitet?',
   ['Hvorfor pinse?', 'Hvorfor må man ikke kigge på solformørkelse?', 'Hvorfor angreb USA Venezuela?', 'Hvorfor har Macron solbriller på?'],
   '»Hvorfor pinse?« toppede listen.',
