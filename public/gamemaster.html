@@ -213,8 +213,8 @@ tape.addEventListener('canplay', () => { if (spot !== file || !loading) return; 
 for (const e of ['playing', 'pause', 'ended']) tape.addEventListener(e, () => { if (spot !== file || Date.now() < loading) return; isPlaying = e === 'playing'; if (isPlaying) started = true; label(); });
 // En afspiller kan stå stille, selv om Spotify melder isPaused=false.
 const OPUS_SONG = '3v2oAQomhOcYCPPHafS3KV'; // Eric Prydz – Opus (lobby + opstart indtil 1. sang)
-const FINAL_CUTSCENE_SONG = '5NEKjqTQPKiqOiOG8YxLdS'; // DJ Khaled – All I Do Is Win (over afsluttende cutscenes)
-const WINNER_SONG = '4kLLWz7srcuLKA7Et40PQR'; // Black Eyed Peas – I Gotta Feeling
+const FINAL_CUTSCENE_SONG = '5NEKjqTQPKiqOiOG8YxLdS'; // DJ Khaled – All I Do Is Win (over afsluttende cutscenes og vinderfejring)
+const WINNER_SONG = FINAL_CUTSCENE_SONG;
 const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && (playing === WINNER_SONG || playing === FINAL_CUTSCENE_SONG)) || (!!trial && playing === FINAL_CUTSCENE_SONG);
 let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false, skipSpotify = false, lobbyHeads = 0, manualPause = false, opusStartedAt = 0;
 function autoPlayOpus() {
@@ -391,6 +391,14 @@ function embed() {
       if (wantPlay) { waiting = true; watchProgress(10000); }
       // Indlæs direkte på sangens starttid (det mest genkendelige sted), medmindre Spotify allerede er i smagsprøve-tilstand.
       spot.loadUri(uri(id), false, previewMode ? 0 : seekTo);
+      if (wantPlay && !previewMode) {
+        const expected = id;
+        setTimeout(() => {
+          if (spot === spotify && spotUri === expected && wantPlay && !isPlaying && !previewMode && !s?.ev && canPlay()) {
+            spotReady = true; wantPlay = false; playSpotify();
+          }
+        }, 450);
+      }
     } else {
       spot.loadUri(uri(id), false, seekTo);
     }
