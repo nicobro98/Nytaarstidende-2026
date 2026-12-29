@@ -182,7 +182,7 @@ for (const e of ['playing', 'pause', 'ended']) tape.addEventListener(e, () => { 
 const OPUS_SONG = '3v2oAQomhOcYCPPHafS3KV'; // Eric Prydz – Opus (lobby + opstart indtil 1. sang)
 const WINNER_SONG = '4kLLWz7srcuLKA7Et40PQR'; // Black Eyed Peas – I Gotta Feeling
 const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && playing === WINNER_SONG);
-let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false, lobbyHeads = 0, manualPause = false;
+let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false, lobbyHeads = 0, manualPause = false, opusZeroed = false;
 function autoPlayOpus() {
   if (s?.phase !== 'lobby' || playing !== OPUS_SONG || manualPause || isPlaying || waiting || !spot || spot !== spotify) return;
   if (spotReady) { wantPlay = false; playSpotify(); }
@@ -220,6 +220,10 @@ function playSpotify() {
   watchProgress(8000);
   label();
   if (started && !retry) spotify.resume();
+  else if (spotUri === OPUS_SONG && !started) {
+    if (spotify.playFromStart) spotify.playFromStart();
+    else { spotify.seek(0); spotify.play(); }
+  }
   else spotify.play();
 }
 function updateLinks() {
@@ -277,6 +281,10 @@ window.onSpotifyIframeApiReady = api => api.createController($('#spot'), { width
       spotifyVerified = true;
       if (s?.phase === 'lobby') paint();
     }
+    if (spotUri === OPUS_SONG && !opusZeroed && !isPaused && !isBuffering && duration >= 40000) {
+      opusZeroed = true;
+      if (position > 2000) { c.seek(0); lastPosition = -1; }
+    }
     // Spring til starttid på fulde sange, når afspilleren faktisk er i gang (ikke mens den buffer).
     if (seekTo && duration >= 40000 && !isPaused && !isBuffering) {
       if (position < seekTo * 1000 - 2000) { c.seek(seekTo); lastPosition = -1; }
@@ -329,8 +337,8 @@ function embed() {
     resetProgress();
     if (spotUri && spot === file) file.pause();
     spotUri = id;
-    isPlaying = started = was = retriedStart = false;
-    seekTo = s.songs.find(x => x.song.src === id)?.song.start ?? 0;
+    isPlaying = started = was = retriedStart = opusZeroed = false;
+    seekTo = id === OPUS_SONG ? 0 : (s.songs.find(x => x.song.src === id)?.song.start ?? 0);
     loading = Date.now() + 4000;
     wantPlay = !s.ev;
     if (spot === spotify) {
