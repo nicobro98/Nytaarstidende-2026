@@ -10,6 +10,17 @@ En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en c
 
 `/gamemaster` har ingen adgangskode. Alle, der kender adressen, kan oprette deres eget spil, men et spil kan kun styres fra den browser, der har nøglen til det.
 
+## Før du starter: Opret en gratis Cloudflare-konto (2 min.)
+
+Spillet kører på **værtens egen personlige Cloudflare-konto** (helt gratis — intet kreditkort kræves, og spillerne skal ikke oprette noget). Hvis du ikke allerede har en Cloudflare-konto, så gør disse 4 ting først:
+
+1. **Opret konto:** Gå til [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) og opret en gratis personlig konto med din e-mail.
+2. **Bekræft din e-mail:** Klik på bekræftelseslinket i den mail, Cloudflare sender dig.
+3. **Vælg dit gratis `workers.dev`-subdomæne:** Klik på **Compute (Workers)** → **Workers & Pages** i venstre menu i Cloudflare Dashboard. Hvis du bliver bedt om at vælge et gratis `*.workers.dev`-subdomæne (f.eks. `ditnavn.workers.dev`), så vælg et og gem.
+4. **Sørg for at Node.js er installeret:** Hent [Node.js (LTS)](https://nodejs.org), hvis du ikke allerede har det på din computer.
+
+Når de 4 trin er klar, kan du starte spillet på under 1 minut enten via en AI-agent eller i terminalen herunder.
+
 ## Kom i gang med AI-agent (Plugin / Skill)
 
 Installér `nytaarsquiz` og skriv **"spil nytårsquiz"**. Det første agenten gør, er at **teste din Cloudflare-opsætning** og hjælpe dig med at oprette en gratis personlig Cloudflare-konto, hvis du ikke allerede har en. Spillet skal altid ligge på værtens egen personlige Cloudflare-konto — brug aldrig en fælles server eller en organisationskonto. Spillerne skal kun bruge linket eller QR-koden.
