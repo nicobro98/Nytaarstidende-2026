@@ -1,4 +1,4 @@
-<p align="center"><img src="masthead-2.png" alt="Nytårstidende 2026" width="100%"><br><img src="forside-11.png" alt="Nytårstidende 2026" width="100%"></p>
+<p align="center"><img src="masthead-2.png" alt="Nytårstidende 2026" width="100%"><br><img src="forside-12.png" alt="Nytårstidende 2026" width="100%"></p>
 
 En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en computer, og hver spiller deltager fra sin egen telefon. Sangen er et hint til en nyhed fra året. Undervejs vender overraskelseskort spillet, og aftenen slutter med en animeret finale.
 
