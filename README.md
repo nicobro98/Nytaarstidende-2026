@@ -1,3 +1,5 @@
+<img src="logo.png" alt="Nytårstidende" width="100%">
+
 ![Nytårsquiz 2026](banner.png)
 
 # Nytårsquiz 2026
