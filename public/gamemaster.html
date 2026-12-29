@@ -40,7 +40,15 @@ const icons = t => (t?.members ?? []).map(m => ico(m.char)).join('');
 
 const $ = s => document.querySelector(s), show = $('#show');
 let room, net, s, stopShow, showKey, sound, errTimer, playing, closed = 0, peek = null, evKey, bombAt = null, bidKey = null, spot, spotUri, isPlaying = false, resume = false, seekTo = 0, loading = 0, started = false, wantPlay = false, stepAt = 0, was = false, sure = null, trial = false, cue = 0;
-try { room = JSON.parse(localStorage.gm || 'null'); } catch {}
+try {
+  if (location.hash.startsWith('#gm=')) {
+    room = JSON.parse(decodeURIComponent(location.hash.slice(4)));
+    localStorage.gm = JSON.stringify(room);
+    history.replaceState(null, '', location.pathname);
+  } else {
+    room = JSON.parse(localStorage.gm || 'null');
+  }
+} catch {}
 const error = m => { $('#err').textContent = m || ''; clearTimeout(errTimer); if (m) errTimer = setTimeout(error, 6000); };
 const set = (el, html) => { el = $(el); if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } };
 const btn = (label, m, cls = '') => `<button class="${cls}" data-m='${esc(JSON.stringify(m))}'>${label}</button>`;

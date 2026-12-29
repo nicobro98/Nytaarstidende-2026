@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Live-simulering af Nytårsquiz 2026 i Chrome:
-// Åbner Gamemaster + Storskærm + 4 bot-spillere i separate vinduer, så du selv kan scanne QR-koden
-// og spille med fra din egen telefon mod bots før nytårsaften.
+// Live-simulering af Nytårsquiz 2026:
+// - Åbner Gamemaster i din RIGTIGE Google Chrome-profil (hvor Spotify allerede er logget ind!)
+// - Åbner 4 bot-spillere i separate telefonvinduer nederst på skærmen
+// - Udskriver spilkode og link, så du kan spille med fra din egen telefon samtidig.
 //
 // Brug:
 //   npx --yes -p playwright-core node scripts/simulate.mjs https://nytaarstidende-2026.<dit-navn>.workers.dev
 //   (eller uden URL for lokal test mod http://localhost:8787)
 
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 
@@ -19,28 +21,33 @@ const BOTS = [
   ['Malthe', 6, 1085],
 ];
 
-const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=720,460'] });
+// 1. Opret nyt spil direkte via API'et
+const res = await fetch(`${BASE}/api/quiz/new`, { method: 'POST' });
+if (!res.ok) throw new Error(`Kunne ikke oprette spil (${res.status})`);
+const room = await res.json();
+const { code } = room;
 
-const gmCtx = await browser.newContext({ viewport: null });
-const gm = await gmCtx.newPage();
-await gm.goto(`${BASE}/gamemaster`);
+// 2. Åbn Gamemaster i din RIGTIGE Chrome-profil (med dit Spotify-login!)
+const gmUrl = `${BASE}/gamemaster#gm=${encodeURIComponent(JSON.stringify(room))}`;
+if (process.platform === 'darwin') {
+  try {
+    execFileSync('open', ['-a', 'Google Chrome', gmUrl]);
+  } catch {
+    execFileSync('open', [gmUrl]);
+  }
+} else if (process.platform === 'win32') {
+  execFileSync('cmd.exe', ['/c', 'start', '', gmUrl]);
+} else {
+  execFileSync('xdg-open', [gmUrl]);
+}
 
-// Opret nyt spil åbner automatisk Storskærm i højre halvdel
-const [stage] = await Promise.all([
-  gmCtx.waitForEvent('page'),
-  gm.click('[data-do=new]'),
-]);
-await gm.waitForSelector('input[value=me]');
-await stage.waitForLoadState('domcontentloaded');
-const code = await gm.evaluate(() => JSON.parse(localStorage.gm).code);
-
+// 3. Åbn 4 bot-spillere i separate Playwright telefonvinduer nederst på skærmen
+const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=345,420'] });
 const place = async (page, left, top, width, height) => {
   const cdp = await page.context().newCDPSession(page);
   const { windowId } = await cdp.send('Browser.getWindowForTarget');
   await cdp.send('Browser.setWindowBounds', { windowId, bounds: { left, top, width, height } });
 };
-await place(gm, 20, 40, 700, 440);
-await place(stage, 735, 40, 700, 440);
 
 for (const [name, ch, left] of BOTS) {
   const ctx = await browser.newContext({ viewport: null });
@@ -57,8 +64,9 @@ for (const [name, ch, left] of BOTS) {
 }
 
 console.log(`\nLive-simulering klar!`);
+console.log(`Gamemaster åbnet i din rigtige Chrome-profil (tryk "Åbn storskærm ↗" for 50/50 split-screen)`);
 console.log(`Spilkode: ${code}`);
 console.log(`Deltag fra din egen telefon: ${BASE}/nytaar?k=${code}`);
-console.log(`Tryk Ctrl+C i terminalen (eller luk Chrome) for at afslutte simuleringen.\n`);
+console.log(`Tryk Ctrl+C i terminalen (eller luk bot-vinduerne) for at afslutte simuleringen.\n`);
 
 await new Promise(() => {});

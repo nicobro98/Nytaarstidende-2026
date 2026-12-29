@@ -35,7 +35,11 @@ npx --yes wrangler whoami --json | node -e '
 open_url() {
   local url="$1"
   if command -v open >/dev/null 2>&1; then
-    open "${url}"
+    if [[ -d "/Applications/Google Chrome.app" ]]; then
+      open -a "Google Chrome" "${url}"
+    else
+      open "${url}"
+    fi
   elif command -v xdg-open >/dev/null 2>&1; then
     xdg-open "${url}" >/dev/null 2>&1 &
   elif command -v cmd.exe >/dev/null 2>&1; then
