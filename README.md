@@ -22,9 +22,73 @@ Quizzen kører på Cloudflare Workers med et Durable Object pr. spil. Du skal br
 3. Åbn `/gamemaster` i samme browser og tryk **Opret nyt spil**.
 4. Alle hold scanner QR-koden eller går ind på `/nytår` på deres telefoner.
 
-### Automatisk start med AI-agent
+### Automatisk start med AI-agent (Plugin / Skill)
 
-Hvis du bruger en AI-agent (f.eks. Antigravity), kan du blot bede den om at *"spil nytårsquiz"* eller *"play game"*. Agenten tjekker automatisk om spillet er online (og deployer med `npx wrangler deploy` hvis ikke) og åbner både [Spotify](https://accounts.spotify.com/login) og `/gamemaster` i din browser.
+Installér `nytaarsquiz`-plugin'et i din foretrukne AI-agent. Derefter skal du bare skrive **"play game"** eller **"spil nytårsquiz"** - så tjekker den automatisk om spillet er online (og deployer med `npx wrangler deploy` hvis ikke) og åbner både [Spotify](https://accounts.spotify.com/login) og `/gamemaster` i din browser.
+
+Installationen afhænger af hvilket værktøj du bruger. Hvis du bruger flere, installér det separat i hvert værktøj.
+
+#### Claude Code
+
+Registrér marketplace fra dette repository:
+
+```sh
+/plugin marketplace add nicobro98/nyt-rs-quizahoot
+```
+
+Installér plugin'et:
+
+```sh
+/plugin install nytaarsquiz@nyt-rs-quizahoot
+```
+
+#### Antigravity
+
+Installér som plugin direkte fra dette repository:
+
+```sh
+agy plugin install https://github.com/nicobro98/nyt-rs-quizahoot
+```
+
+Kør samme kommando igen for at opdatere.
+
+#### Gemini CLI
+
+- Installér udvidelsen:
+
+```sh
+gemini extensions install https://github.com/nicobro98/nyt-rs-quizahoot
+```
+
+- Opdatér senere:
+
+```sh
+gemini extensions update nytaarsquiz
+```
+
+#### Codex CLI / Codex App (ChatGPT)
+
+Installér skill'en direkte fra dette repository:
+
+```sh
+npx skills add nicobro98/nyt-rs-quizahoot
+```
+
+(Eller i Codex CLI / Codex App via `/plugins` når repositoryet er tilføjet som plugin-kilde.)
+
+#### GitHub Copilot CLI
+
+- Registrér marketplace:
+
+```sh
+copilot plugin marketplace add nicobro98/nyt-rs-quizahoot
+```
+
+- Installér plugin'et:
+
+```sh
+copilot plugin install nytaarsquiz@nyt-rs-quizahoot
+```
 
 ### Kør lokalt på din egen computer
 

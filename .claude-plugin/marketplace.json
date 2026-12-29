@@ -1,0 +1,15 @@
+{
+  "name": "nyt-rs-quizahoot",
+  "description": "Nytårsquiz 2026 plugin marketplace for launching and deploying the party quiz.",
+  "owner": {
+    "name": "nicobro98"
+  },
+  "plugins": [
+    {
+      "name": "nytaarsquiz",
+      "source": "./",
+      "description": "Auto-launch and deploy Nytårsquiz 2026 (Spotify + Gamemaster) by asking your AI agent to play the game.",
+      "version": "1.0.0"
+    }
+  ]
+}
