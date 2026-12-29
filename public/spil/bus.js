@@ -3,17 +3,18 @@ import { TAU, clamp, lerp, prog, outCubic, inCubic, inOut, outBack, hash, stage,
 import { INK, PAPER, RED, SERIF, SANS, FIELDS, tick, cutout, put, sheet, splash, lensBlood, headline, ransom, grain, misprint, bits, amp, frontPage, spinPage } from './paper.js';
 import { P, R, O, cup, item, doll, stik, stikEvents, stikEnd } from './stik.js';
 import { ild, ildEvents, ILD_END } from './ild.js';
+import { drawFrede, giantRocket, jetFlames } from './frede.js';
 
-export const BUS_END = { one: 27, both: 37 }; // BUS_MS og BEGGE_MS i quiz/worker.js skal passe hertil
+export const BUS_END = { one: 33, both: 43 }; // BUS_MS og BEGGE_MS i quiz/worker.js skal passe hertil
 const TALK = 3, BUS = 6, EYES = 9;
-const times = f => f.both ? { PUSH: 12.2, AIR: 14.8, HIT: 16.6, AFTER: 20.2, THIRD: 23, LAND: 26, PAGE: 32, END: BUS_END.both } : { PUSH: 11.2, AIR: 12.8, HIT: 14.6, AFTER: 17.8, PAGE: 22, END: BUS_END.one };
+const times = f => f.both ? { PUSH: 12.2, AIR: 14.8, HIT: 16.6, AFTER: 20.2, THIRD: 23, LAND: 26, ROCKET: 31.2, PAGE: 37.8, END: BUS_END.both } : { PUSH: 11.2, AIR: 12.8, HIT: 14.6, AFTER: 17.8, ROCKET: 21.8, PAGE: 28.0, END: BUS_END.one };
 const og = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' og ' + a.at(-1) : a[0] ?? '';
 const names = ts => og(ts.map(t => amp(t.name)));
 const cast = (ts, s) => ts.flatMap(t => t.members).slice(0, 8).map((m, i) => ({ char: m.char ?? 0, seed: s + i * 3 }));
 const cross = (f, i) => times(f).HIT + 0.28 + i * 0.09; // hvornår bussen rammer nr. i
 
 export function busEvents(f) {
-  const { PUSH, AIR, HIT, AFTER, THIRD, LAND, PAGE } = times(f), ev = [[0, 'whoosh', 0.6], [0.4, 'chord', 262, 1.4, 0.06], [1.5, 'chord', 349, 1.4, 0.06]], add = (...e) => ev.push(...e);
+  const { PUSH, AIR, HIT, AFTER, THIRD, LAND, ROCKET, PAGE } = times(f), ev = [[0, 'whoosh', 0.6], [0.4, 'chord', 262, 1.4, 0.06], [1.5, 'chord', 349, 1.4, 0.06]], add = (...e) => ev.push(...e);
   const horn = (t, len) => add([t, 'tone', 330, len, 'square', 0.2], [t, 'tone', 415, len, 'square', 0.16]);
   add([BUS, 'noise', 3, 180, 0.5, 420, 1], [BUS, 'tone', 62, 3, 'sawtooth', 0.22, 96]); horn(BUS + 1.5, 0.3); horn(BUS + 1.9, 0.6);
   add([EYES, 'boom']); if (f.both) add([10.6, 'boom']); for (let t = EYES; t < PUSH; t += 0.55) add([t, 'kick', 0.9], [t + 0.17, 'kick', 0.5]);
@@ -22,6 +23,9 @@ export function busEvents(f) {
   add([HIT + 0.25, 'boom'], [HIT + 0.28, 'noise', 0.4, 900, 1, 110], [HIT + 0.3, 'tone', 190, 0.3, 'sine', 0.6, 45], [HIT + 0.9, 'boom'], [HIT + 0.4, 'noise', 2, 420, 0.5, 120], [HIT + 0.4, 'tone', 100, 2.2, 'sawtooth', 0.2, 50]);
   if (!f.both) { add([AFTER, 'chord', 392, 1.4]); for (let i = 0; i < 10; i++) add([AFTER + 0.1 + i * 0.2, 'coin']); }
   else { add([AFTER, 'tone', 500, THIRD - AFTER, 'sine', 0.2, 1500], [LAND - 1, 'tone', 1500, 1, 'sine', 0.2, 300], [LAND, 'tone', 1900, 0.7, 'triangle', 0.4, 1800], [LAND, 'kick', 1], [LAND + 1.4, 'chord', 392, 1.6]); for (let i = 0; i < 14; i++) add([LAND + 1.5 + i * 0.2, 'coin']); }
+  // Krudtminister Fredes kæmperaket-afgang
+  add([ROCKET, 'boom'], [ROCKET, 'whoosh', 0.9], [ROCKET + 0.2, 'tone', 250, PAGE - ROCKET - 0.3, 'sawtooth', 0.16, 960], [ROCKET + 0.2, 'noise', PAGE - ROCKET - 0.3, 2200, 0.28, 700]);
+  for (let t = ROCKET + 0.5; t < PAGE; t += 0.65) add([t, 'boom'], [t + 0.08, 'noise', 0.2, 2600, 0.22, 800]);
   add([PAGE, 'whoosh', 0.9], [PAGE + 0.9, 'boom']); return ev;
 }
 
@@ -70,7 +74,7 @@ export function bus(canvas, f, now, onEnd) { // f: {at, both, spared, by: [hold]
   });
 }
 
-function draw(c, W, H, t, f, a, b, w, { PUSH, AIR, HIT, AFTER, THIRD, LAND, PAGE }) {
+function draw(c, W, H, t, f, a, b, w, { PUSH, AIR, HIT, AFTER, THIRD, LAND, ROCKET, PAGE }) {
   const big = Math.min(W * 0.13, H * 0.1), mid = W / 2, max = W * 0.94, pop = x => { const q = prog(t, x, x + 0.25); return q <= 0 ? 0 : lerp(1.8, 1, outBack(q)); }, A = names(f.by), B = names(f.outs), C = names(f.win ?? []), bob = -5 * (tick(t, 6) % 2);
   const most = Math.max(a.length, b.length), step = Math.min(38, 130 / Math.max(1, most - 1)), X = (s, i) => s * (62 + i * step), dead = f.both ? [...a, ...b] : b, laneX = i => (i - (dead.length - 1) / 2) * Math.min(64, 330 / dead.length) + (f.both ? 0 : 50), wide = Math.max(330, 2 * X(1, most - 1) + 130);
   let z = 1, cx = 0, cy = 0;
@@ -119,17 +123,45 @@ function draw(c, W, H, t, f, a, b, w, { PUSH, AIR, HIT, AFTER, THIRD, LAND, PAGE
       dead.forEach((_, i) => burst(c, t, t - done[i], laneX(i), ROAD - 20, { n: 60, seed: 5 + i, speed: 420, g: 760, colors: [RED, RED, '#b8001a'], size: 6, life: 1.5 }));
     });
     dead.slice(0, 4).forEach((_, i) => lensBlood(c, W, H, done[i], 5 + i * 9, 6)); if (t > HIT + 0.3) ransom(c, f.both ? 'BEGGE UNDER BUSSEN' : 'UNDER BUSSEN', mid, H * 0.12, big * 1.35, t - HIT - 0.3, { max, rot: -0.04, gap: 0.02 });
-  } else if (!f.both && t < PAGE) { // vinderne danser videre
+  } else if (!f.both && t < ROCKET) { // vinderne danser videre
     night(); cam(-10, -24, Math.max(wide * 1.3, 560), () => { street(c, 0); stop(c, X(1, most - 1) + 60); for (let i = a.length - 1; i >= 0; i--) doll(c, t, a[i], X(-1, i) + 40, 6 - 22 * Math.abs(Math.sin(t * 6 + i)), 'cheer', { eyes: i ? [0.5, -0.4] : [0, -1], front: () => !i && item(c, cup(), 0, -124, 0.72, 0.06 * Math.sin(t * 9)) }); dead.forEach((o, i) => flat(c, o, laneX(i), ROAD + (i % 2) * 14)); });
     ransom(c, 'KUN VORES!', mid, H * 0.1, big * 1.3, t - AFTER, { max, rot: -0.03 }); if (t > AFTER + 1.4) headline(c, `Tak for i aften, ${B}`, mid, H * 0.21, big * 0.6, { max, lines: 2, bg: '#fff', scale: pop(AFTER + 1.4), rot: 0.02 });
   } else if (f.both && t < THIRD) { // pokalen på flugt
     night(); const s = Math.min(W, H) / 210; c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 12; i++) { const q = (hash(i) + t * 1.7) % 1; c.fillRect(W * hash(i * 3), H * q, 4, H * 0.12); }
     c.save(); c.translate(mid + Math.sin(t * 3) * W * 0.08, H * 0.58); c.rotate(t * 5); c.scale(s, s); c.translate(0, 56); put(c, cup(), 5); c.restore(); top('Hvem får så præmien?', AFTER + 0.2);
-  } else if (f.both && t < PAGE) third();
+  } else if (f.both && t < ROCKET) third();
+  else if (t < PAGE) { // Vinderholdet flyver væk på Krudtminister Fredes kæmperaket!
+    night();
+    const hero = f.both ? (w.length ? w : [DRIVER]) : a;
+    const q = prog(t, ROCKET, PAGE);
+    const rx = lerp(-260, 420, q ** 1.05), ry = lerp(-60, -290, q) - 70 * Math.sin(q * Math.PI);
+    const nb = Math.floor(t / 0.45);
+    for (let i = nb - 4; i <= nb; i++) {
+      burst(c, t, i * 0.45, W * (0.1 + 0.8 * hash(i * 3)), H * (0.08 + 0.42 * hash(i * 7)), { n: 44, seed: i, speed: H * 0.42, g: 110, life: 1.6, size: 6, colors: [FIELDS[((i % 6) + 6) % 6], '#ffd21f', '#fff'] });
+    }
+    cam(lerp(-40, 120, q), lerp(-90, -170, q), lerp(560, 680, q), () => {
+      street(c, 0);
+      // Gnistspor bag raketten
+      for (let i = 1; i <= 16; i++) {
+        const qp = clamp(q - i * 0.016);
+        const tx = lerp(-260, 420, qp ** 1.05), ty = lerp(-60, -290, qp) - 70 * Math.sin(qp * Math.PI);
+        O(c, tx - 92 + (hash(i * 5 + tick(t, 12)) - 0.5) * 22, ty + 14 + (hash(i * 9 + tick(t, 12)) - 0.5) * 22, Math.max(2, 12 - i * 0.6), Math.max(2, 12 - i * 0.6), i % 2 ? '#ffd21f' : '#ff6a00');
+      }
+      c.save(); c.translate(rx, ry); c.rotate(-0.22 + 0.08 * Math.sin(q * Math.PI)); c.scale(0.92, 0.92);
+      c.save(); c.translate(-88, 0); c.rotate(Math.PI / 2); jetFlames(c, t, 0, 0, 1.15); c.restore();
+      item(c, giantRocket(), 0, 0, 1.08);
+      drawFrede(c, t, 46, -16, 'cheer', 0.84);
+      const hn = hero.length;
+      hero.forEach((m, i) => doll(c, t, m, lerp(4, -58, hn > 1 ? i / (hn - 1) : 0.4), -18, 'cheer', { s: 0.78, eyes: [1, -0.3], front: () => i === 0 && item(c, cup(), 4, -108, 0.56, 0.08 * Math.sin(t * 9)) }));
+      c.restore();
+    });
+    if (t < ROCKET + 2.8) top('Jeg er Krudtminister! Afsted på raketten!', ROCKET + 0.15);
+    else ransom(c, 'FULD KRUDT!', mid, H * 0.11, big * 1.3, t - (ROCKET + 2.8), { max, rot: -0.025, gap: 0.02 });
+  }
   else { sheet(c, W, H, FIELDS[f.both ? 3 : 0], t, 4); bits(c, t, W, H, 60); }
-  if (t >= PAGE) { const w1 = f.both ? (C || 'Buschaufføren') : A, hero = f.both ? (w.length ? w : [DRIVER]) : a, many = f.both && w.length ? / og | & /.test(C) : false;
-    spinPage(c, frontPage('bus' + f.at + !!f.both + A + B + C, { kicker: '1. januar 2027', head: f.both ? `${w1} vinder det hele` : `${A} kastede ${B} under bussen`, sub: f.both ? `${A} og ${B} kastede hinanden under bussen og døde` : 'Buschaufføren nåede slet ikke at bremse', field: FIELDS[f.both ? 0 : 1], photo: (c, ph) => { const s = Math.min(ph / 185, 600 / (hero.length * 62 + 60)); c.scale(s, s); hero.forEach((o, i) => doll(c, 0, o, (i - (hero.length - 1) / 2) * 62, 0, 'cheer', { eyes: [0, -0.5] })); item(c, cup(), 0, hero.length % 2 ? -118 : -96, 0.55); } }), W, H, prog(t, PAGE, PAGE + 0.9), t); }
-  for (const q of [EYES, HIT + 0.28, LAND, PAGE + 0.85]) misprint(c, W, H, t - q, q === HIT + 0.28 ? 1.6 : 0.8);
+  if (t >= PAGE) { const w1 = f.both ? (C || 'Buschaufføren') : A, hero = f.both ? (w.length ? w : [DRIVER]) : a;
+    spinPage(c, frontPage('bus-raket' + f.at + !!f.both + A + B + C, { kicker: '1. januar 2027 · KRUDTMINISTERIET', head: f.both ? `${w1} vinder det hele` : `${A} kastede ${B} under bussen`, sub: f.both ? `${A} og ${B} røg under bussen — vinderne fløj væk på Fredes kæmperaket` : 'Vinderne fløj væk på Krudtminister Fredes kæmperaket', field: FIELDS[f.both ? 0 : 1], photo: (c, ph) => { const s = Math.min(ph / 185, 580 / 340); c.scale(s, s); c.save(); c.translate(10, -28); c.rotate(-0.14); c.scale(0.92, 0.92); item(c, giantRocket(), 0, 0, 1.08); drawFrede(c, 0, 46, -16, 'cheer', 0.84); const hn = hero.length; hero.forEach((o, i) => doll(c, 0, o, lerp(4, -58, hn > 1 ? i / (hn - 1) : 0.4), -18, 'cheer', { s: 0.78, eyes: [1, -0.3], front: () => i === 0 && item(c, cup(), 4, -108, 0.56) })); c.restore(); } }), W, H, prog(t, PAGE, PAGE + 0.9), t); }
+  for (const q of [EYES, HIT + 0.28, LAND, ROCKET, PAGE + 0.85]) misprint(c, W, H, t - q, q === HIT + 0.28 ? 1.6 : 0.9);
   grain(c, W, H, t);
 
   function third() { // pokalen lander hos nummer tre, eller på bussens tag
