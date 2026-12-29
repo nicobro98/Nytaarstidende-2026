@@ -316,10 +316,10 @@ window.onSpotifyIframeApiReady = api => api.createController($('#spot'), { width
       }
     }
     if (wantPlay && isPaused && !isBuffering && !previewMode && !s?.ev && canPlay()) {
-      wantPlay = false;
       playSpotify();
       return;
     }
+    if (!isPaused && !isBuffering) wantPlay = false;
     if (!spotifyVerified && spotUri === OPUS_SONG && duration >= 40000 && !isPaused && !isBuffering && position > 0) {
       spotifyVerified = true;
       if (s?.phase === 'lobby') paint();
@@ -393,11 +393,13 @@ function embed() {
       spot.loadUri(uri(id), false, previewMode ? 0 : seekTo);
       if (wantPlay && !previewMode) {
         const expected = id;
-        setTimeout(() => {
-          if (spot === spotify && spotUri === expected && wantPlay && !isPlaying && !previewMode && !s?.ev && canPlay()) {
-            spotReady = true; wantPlay = false; playSpotify();
-          }
-        }, 450);
+        for (const ms of [800, 1800, 3200]) {
+          setTimeout(() => {
+            if (spot === spotify && spotUri === expected && wantPlay && !isPlaying && !manualPause && !previewMode && !s?.ev && canPlay()) {
+              spotReady = true; playSpotify();
+            }
+          }, ms);
+        }
       }
     } else {
       spot.loadUri(uri(id), false, seekTo);
