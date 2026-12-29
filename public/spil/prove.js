@@ -2,7 +2,7 @@
 import { CHARS } from './chars.js';
 import { finale, finaleEvents } from './finale.js';
 import { sceneRun, sceneEvents } from './bus.js';
-export const TRIALS = { finale: 'Finalen', lige: 'Finalen, når to hold står lige', bus: 'Ét hold under bussen', begge: 'Begge hold under bussen', stik: 'Rygstikket', stik3: 'Rygstik mod et helt hold', ild: 'Holdet deler: ild i juletræet' };
+export const TRIALS = { finale: 'Finalen', lige: 'Finalen, når to hold står lige', bus: 'Ét hold under bussen', begge: 'Begge hold under bussen', stik: 'Rygstikket', stik3: 'Rygstik mod et helt hold', ild: 'Holdet deler: Krudtminister Frede' };
 const N = 'Asta,Simon,Freja,Malthe,Ida,Oskar,Clara,Viggo,Alma,Noah,Karla,Emil,Luna,William,Agnes,Carl,Ella,Victor,Sofie,Lucas'.split(',');
 export function trialOf(kind, at) { // {run(canvas, now, slut), events, at}
   const off = Math.floor(Math.random() * CHARS.length), who = i => ({ name: N[(off + i) % N.length], char: (off * 7 + i) % CHARS.length }), team = i => { const members = [who(i * 2), who(i * 2 + 1)]; return { id: 't' + i, name: members.map(m => m.name).join(' + '), members }; };

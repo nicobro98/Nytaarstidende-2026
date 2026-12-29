@@ -128,6 +128,7 @@ export class QuizRoom extends DurableObject {
       v.introAt = g.introAt;
       v.trends = g.order.some(id => byId.get(id)?.trend);
       v.cardsOn = !g.nokort;
+      v.moleOn = !g.nomuld && g.teams.length > 1;
       v.stikOn = !!g.stik;
       v.multipleTeams = g.teams.length > 1;
       v.teamPlay = g.teams.some(t => t.members.length > 1);
@@ -287,13 +288,15 @@ export class QuizRoom extends DurableObject {
     const g = this.g; g.teams = g.teams.filter(t => t.id !== id); g.reopen = (g.reopen ?? []).filter(x => x !== id);
     for (const a of Object.values(g.answers)) delete a[id];
     for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment()?.team === id) this.bye(ws);
-    this.cards.gone(); return true;
+    this.cards.gone(id); return true;
   }
 
   player(tid, m, err, member) {
     const g = this.g, team = g.teams.find(t => t.id === tid);
     if (!team) return;
     if (m.t === 'ev') return this.cards.act(tid, m, err, member);
+    if (m.t === 'mole') return g.mole?.team === tid && this.cards.moleTap(false, 1);
+    if (m.t === 'accuse') return this.cards.accuse(tid, m.target, m.word, err);
     if (m.t === 'answer') {
       const id = g.order[g.cur], i = [0, 1, 2, 3].includes(m.i) ? m.i : -1;
       if (g.ev) return err('Vent, til kortet er spillet');
@@ -324,7 +327,7 @@ export class QuizRoom extends DurableObject {
         f.log.push(`${by.name} stak ${og(names)} i ryggen og stak af med præmien!`);
       } else {
         f.settled.push(tid); f.log.push(`${og(left.map(p => p.name))} deler præmien.`);
-        if (!f.stabs?.some(x => x.kind === 'ild')) { this.show({ kind: 'ild', crew: left.map(({ name, char }) => ({ name, char })) }); f.log.push('Juletræet brød i brand, men alle slap ud ad vinduet.'); } // kun én brand pr. aften
+        if (!f.stabs?.some(x => x.kind === 'ild')) { this.show({ kind: 'ild', crew: left.map(({ name, char }) => ({ name, char })) }); f.log.push('Krudtminister Frede rullede en kæmperaket ind og skød hele holdet til himmels!'); } // kun én krudtfest pr. aften
       }
       if (f.winners.every(w => f.settled.includes(w))) f.stage = 'done';
       return true;
@@ -368,7 +371,7 @@ export class QuizRoom extends DurableObject {
   host(m, err) {
     const g = this.g;
     if (g.final && m.t !== 'finish' && m.t !== 'replay') return;
-    if (g.ev && !['rulesnext', 'evnext', 'evskip', 'undo', 'grade', 'opts'].includes(m.t)) return;
+    if (g.ev && !['rulesnext', 'evnext', 'evskip', 'undo', 'grade', 'opts', 'mole', 'moleminus'].includes(m.t)) return;
     switch (m.t) {
       case 'toggle': {
         if (g.phase !== 'lobby' || !Array.isArray(m.ids)) return;
@@ -391,7 +394,10 @@ export class QuizRoom extends DurableObject {
         }
         this.cards.start(); g.introAt = Date.now(); g.phase = 'ready'; return true;
       case 'opts': if (typeof m.big === 'boolean') g.big = m.big;
-        if (g.phase === 'lobby') { if (typeof m.kort === 'boolean') g.nokort = !m.kort; if (typeof m.stik === 'boolean') g.stik = m.stik; } return true;
+        if (g.phase === 'lobby') { if (typeof m.kort === 'boolean') g.nokort = !m.kort; if (typeof m.muld === 'boolean') g.nomuld = !m.muld; if (typeof m.stik === 'boolean') g.stik = m.stik; } return true;
+      case 'mole': return this.cards.moleTap(true, 1);
+      case 'moleminus': return this.cards.moleTap(true, -1);
+      case 'moleexpose': return this.cards.moleExpose();
       case 'undo': return this.cards.undo();
       case 'card': return g.phase === 'q' && this.cards.trigger(m.card);
       case 'rulesnext':
@@ -447,6 +453,7 @@ export class QuizRoom extends DurableObject {
       case 'announce': {
         if (g.phase !== 'review' || !g.teams.length) return;
         if (this.cards.revealPending()) return true;
+        if (this.cards.moleEnd()) return true;
         const sc = this.scores();
         const teams = g.teams.map(t => ({ id: t.id, name: teamName(t), members: t.members.map(({ name, char }) => ({ name, char })), score: sc[t.id].score })).sort((a, b) => b.score - a.score);
         const winners = teams.filter(t => t.score === teams[0].score || t.score > 0 && teams[0].score - t.score <= LIGE).map(t => t.id);

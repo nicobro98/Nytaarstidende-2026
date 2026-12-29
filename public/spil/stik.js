@@ -1,6 +1,7 @@
-// Rygstikket: vises, når nogen på vinderholdet snupper hele præmien. Lejlighed, tvivl, kniv, reb.
+// Rygstikket: vises, når nogen på vinderholdet snupper hele præmien. Lejlighed, tvivl, kniv, Krudtminister Fredes kæmperaket.
 import { TAU, clamp, lerp, prog, outCubic, inCubic, inOut, outBack, hash, stage, burst, calm } from './fx.js';
 import { INK, PAPER, RED, SERIF, SANS, FIELDS, tick, cutout, put, folk, headOf, sheet, splash, lensBlood, headline, ransom, grain, misprint, bits, amp, frontPage, spinPage } from './paper.js';
+import { drawFrede, giantRocket, jetFlames } from './frede.js';
 
 // Hurtige klip med tvivl: [sekunder, billede, tekst]. Aldrig under 0,35 s, så det ikke blinker for voldsomt.
 const CUTS = [[1, 'kniv', 'Hvad nu hvis …'], [1, 'foto', 'Nej. Vi er jo venner'], [0.85, 'pokal', 'Men præmien …'], [0.85, 'sved', 'Nej, nej, nej'], [0.75, 'ven', 'Så sød og så dum'], [0.65, 'kniv', 'Den er lige der'], [0.6, 'foto', ''], [0.5, 'sved', ''], [0.45, 'pokal', ''], [0.4, 'kniv', ''], [0.35, 'ven', ''], [0.35, 'pokal', ''], [0.9, 'ond', 'OKAY SÅ']];
@@ -23,8 +24,9 @@ export function stikEvents(f) {
   for (let i = 0; i < 6; i++) add([SNEAK + 0.2 + i * 0.36, 'tone', i % 2 ? 98 : 92, 0.25, 'sawtooth', 0.2]);
   add([STAB - 0.9, 'riser', 0.85]); for (const STAB of hits) add([STAB, 'boom'], [STAB, 'scratch'], [STAB, 'noise', 0.35, 900, 1, 110], [STAB + 0.05, 'tone', 1250, 0.5, 'sawtooth', 0.2, 1180], [STAB + 0.45, 'tone', 1250, 0.5, 'sawtooth', 0.2, 1180], [STAB + 1.5, 'boom']);
   add([TAKE + 1.4, 'chord', 392, 1.4], ...[0, 1, 2, 3, 4].map(i => [TAKE + 1.4 + i * 0.15, 'coin']), [BAG, 'whoosh', 0.4], [BAG + 0.5, 'boom'], [BAG + 1.3, 'coin'], [SAY + 0.2, 'chord', 196, 2.6, 0.07]);
-  add([THROW + 0.3, 'whoosh', 0.8], [JUMP, 'whoosh', 0.7], [SLIDE, 'tone', 1300, LAND - SLIDE, 'sine', 0.22, 180], [SLIDE, 'noise', LAND - SLIDE, 3200, 0.22, 900], [LAND, 'boom'], [PAGE, 'whoosh', 0.9], [PAGE + 0.9, 'boom']);
-  for (let i = 0; i < 10; i++) add([LAND + 0.2 + i * 0.14, 'tick', 0.6]);
+  add([THROW, 'tick', 0.8], [THROW + 0.25, 'noise', 1.1, 3000, 0.35, 900], [JUMP, 'boom'], [JUMP, 'whoosh', 0.9], [SLIDE, 'tone', 260, LAND - SLIDE, 'sawtooth', 0.18, 920], [SLIDE, 'noise', LAND - SLIDE, 2400, 0.32, 700]);
+  for (let t = SLIDE + 0.4; t < PAGE; t += 0.65) add([t, 'boom'], [t + 0.05, 'noise', 0.2, 2600, 0.22, 800]);
+  add([LAND, 'boom'], [LAND + 0.2, 'chord', 392, 1.4], [PAGE, 'whoosh', 0.9], [PAGE + 0.9, 'boom']);
   return ev;
 }
 
@@ -64,7 +66,13 @@ function look(c, x, y, brow = 0) {
 export function doll(c, t, o, x, y, state, { eyes, rot = 0, s = 1, back, front } = {}) {
   c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); back?.(); put(c, folk(state === 'dead' ? 0 : t, o, state, 2, !!eyes)); if (eyes) { c.save(); headOf(c, t, o, state); c.translate(0, 88); look(c, ...eyes); c.restore(); } front?.(); c.restore();
 }
-const packed = (c, prize) => ({ back: () => { if (prize) item(c, cup(), -24, -52, 0.62, -0.25); item(c, bag(), -8, -16, 0.72, -0.06); }, front: () => { for (const [q, col] of [[7, '#fff'], [4.5, '#2b2b30']]) for (const s of [-1, 1]) { c.strokeStyle = col; c.lineWidth = q; c.beginPath(); c.moveTo(s * 11, -64); c.lineTo(s * 12, -40); c.stroke(); } } });
+const rideRocket = (c, t, o, x, y, rot = -0.18, s = 0.86, fire = true) => {
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+  if (fire) { c.save(); c.translate(-88, 0); c.rotate(Math.PI / 2); jetFlames(c, t, 0, 0, 1.1); c.restore(); }
+  item(c, giantRocket(), 0, 0, 1.05);
+  doll(c, t, o, 14, -18, 'cheer', { s: 0.82, eyes: [1, -0.3], front: () => item(c, cup(), 4, -108, 0.6, 0.08 * Math.sin(t * 9)) });
+  c.restore();
+};
 
 // ---------- stuen ----------
 function pane(c, t) { // vinduet med årets sidste fyrværkeri
@@ -85,10 +93,125 @@ export function room(c, t, k, vs, { kDraw, vDraw, front, prize = true, blade = t
   kDraw?.(true); vDraw?.(true); front?.();
 }
 
-export function facade(c, t, char) { // huset udefra. Øverste vindue til højre er lejligheden
-  R(c, -900, -1180, 1060, 1200, '#fff'); R(c, -900, -1172, 1052, 1192, '#c4553f'); c.fillStyle = 'rgba(0,0,0,.14)'; for (let j = 0; j < 60; j++) for (let i = 0; i < 12; i++) if (hash(i * 7 + j * 13) > 0.6) c.fillRect(-600 + i * 62 + (j % 2) * 30, -1160 + j * 20, 30, 8);
-  for (let fl = 0; fl < 6; fl++) for (const wx of [-300, -130, 40]) { const wy = -1010 + fl * 175, home = fl === 0 && wx === 40, lit = home || hash(fl * 5 + wx) > 0.35; R(c, wx - 46, wy - 58, 92, 116, '#fff'); R(c, wx - 39, wy - 51, 78, 102, lit ? '#ffd21f' : '#2b2b45'); if (!home) { if (lit) { c.save(); c.beginPath(); c.rect(wx - 39, wy - 51, 78, 102); c.clip(); doll(c, t, { char: (char + 3 + fl * 3 + (wx + 300) / 170) % 20, seed: fl }, wx, wy + 78, wx === 40 ? 'near' : 'party', { s: 0.85 }); c.restore(); } R(c, wx - 2, wy - 51, 4, 102, '#fff'); } R(c, wx - 54, wy + 54, 108, 8, '#fff'); }
-  R(c, -3000, 0, 6000, 2000, '#fff'); R(c, -3000, 5, 6000, 2000, '#dfe6ea');
+export function facade(c, t, char) { // Lille rødt træsommerhus på grøn græsplæne, rullende bakker med sommerhuse, bugt og Aarhus i det fjerne
+  // 1. Bugten i horisonten (Aarhus Bugt) + måne/fyrværkeri-spejling
+  const waterY = -910;
+  // Blødt byskær over Aarhus i det fjerne
+  const glow = c.createRadialGradient(540, waterY - 12, 10, 540, waterY - 12, 260);
+  glow.addColorStop(0, 'rgba(255,210,80,.28)'); glow.addColorStop(1, 'rgba(255,210,80,0)');
+  c.fillStyle = glow; c.fillRect(180, waterY - 220, 740, 230);
+  // Fyrværkeri langt ude over bugten og Aarhus by
+  const nb = Math.floor(t / 0.85);
+  for (let i = nb - 3; i <= nb; i++) {
+    burst(c, t, i * 0.85, 220 + 620 * hash(i * 5 + 1), -1190 + 190 * hash(i * 7 + 2), { n: 28, seed: i + 30, speed: 95, g: 38, life: 1.5, size: 3.5, colors: [FIELDS[i % 6 < 0 ? 0 : i % 6], '#ffd21f', '#fff'] });
+  }
+  // Aarhus by i det fjerne (skyline på den anden side af bugten: Domkirken, Lighthouse, havn)
+  c.fillStyle = '#181a2e';
+  P(c, [
+    160, waterY, 160, waterY - 16, 200, waterY - 16, 200, waterY - 26, 236, waterY - 26, 236, waterY - 18,
+    275, waterY - 18, 275, waterY - 32, 310, waterY - 32, 310, waterY - 20, 355, waterY - 20,
+    365, waterY - 62, 375, waterY - 20, // Aarhus Domkirkes spir
+    415, waterY - 20, 415, waterY - 34, 465, waterY - 34, 465, waterY - 22,
+    510, waterY - 22, 510, waterY - 46, 540, waterY - 46, 540, waterY - 26,
+    575, waterY - 26, 582, waterY - 78, 602, waterY - 78, 608, waterY - 48, 622, waterY - 48, 622, waterY - 24, // Lighthouse på Aarhus Ø
+    670, waterY - 24, 670, waterY - 38, 725, waterY - 38, 725, waterY - 20,
+    785, waterY - 20, 785, waterY - 30, 860, waterY - 30, 860, waterY - 14, 980, waterY - 14, 980, waterY,
+  ], '#191b32');
+  // Små varme bylys i Aarhus
+  for (let i = 0; i < 42; i++) {
+    const lx = 185 + hash(i * 11) * 720, ly = waterY - 4 - hash(i * 17) * 24;
+    R(c, lx, ly, 3.2, 2.4, i % 4 ? '#ffd21f' : '#ff9ec4');
+  }
+  for (let j = 0; j < 7; j++) R(c, 586 + (j % 2) * 8, waterY - 72 + j * 8, 3.5, 3, '#ffd21f'); // lys i Lighthouse
+  // Vandet i bugten
+  R(c, -600, waterY, 2200, 140, '#1c355e');
+  R(c, -600, waterY, 2200, 3, 'rgba(255,255,255,.35)');
+  for (let i = 0; i < 36; i++) {
+    const rx = 140 + hash(i * 13) * 820, ry = waterY + 6 + hash(i * 19) * 58;
+    const w = 14 + 26 * hash(i * 3) + 6 * Math.sin(t * 3 + i);
+    R(c, rx, ry, w, 2.4, i % 3 ? 'rgba(255,210,80,.32)' : 'rgba(143,211,240,.35)', 1);
+  }
+
+  // 2. Rullende grønne bakker med små sommerhuse i mellemgrunden
+  const hill = (pts, col, rim = '#fff') => {
+    c.beginPath(); c.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 4) c.quadraticCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3]);
+    c.lineTo(1600, 200); c.lineTo(-900, 200); c.closePath();
+    c.fillStyle = col; c.fill();
+    c.strokeStyle = rim; c.lineWidth = 4; c.stroke();
+  };
+  const miniHouse = (x, y, s, col) => {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    R(c, -28, -28, 56, 28, '#fff', 2); R(c, -25, -25, 50, 25, col, 1);
+    P(c, [-34, -24, 0, -48, 34, -24], '#fff'); P(c, [-30, -24, 0, -44, 30, -24], '#2c3038');
+    R(c, -16, -18, 10, 10, '#ffd21f', 1); R(c, 6, -18, 10, 10, '#ffd21f', 1);
+    c.restore();
+  };
+  // Fjerneste grønne bakke
+  hill([-900, -845, 80, -905, 420, -860, 720, -825, 1100, -885, 1380, -865, 1600, -850], '#276b3d', 'rgba(255,255,255,.65)');
+  miniHouse(310, -870, 0.62, '#c73a32');
+  miniHouse(520, -848, 0.54, '#d9a441');
+  miniHouse(760, -858, 0.58, '#3d4f63');
+  miniHouse(940, -872, 0.52, '#c73a32');
+
+  // Mellemste grønne bakke
+  hill([-900, -820, 140, -860, 480, -815, 760, -785, 1080, -840, 1350, -810, 1600, -800], '#34894d', 'rgba(255,255,255,.8)');
+  miniHouse(255, -834, 0.78, '#b82924');
+  miniHouse(615, -808, 0.72, '#3a4a3f');
+  miniHouse(860, -820, 0.68, '#d45c3c');
+
+  // 3. Forgrunds-bakke: grøn græsplæne som det røde sommerhus står på toppen af!
+  hill([-900, -900, -280, -942, 160, -918, 390, -892, 620, -770, 1100, -740, 1600, -760], '#47a855', '#fff');
+  // Græsstrå & tekstur på plænen
+  c.strokeStyle = 'rgba(20,75,30,.28)'; c.lineWidth = 3; c.lineCap = 'round';
+  for (let i = 0; i < 24; i++) {
+    const gx = -360 + i * 32, gy = -910 + Math.max(0, (gx - 120) * 0.25) + (i % 3) * 18;
+    c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx - 4, gy - 10); c.moveTo(gx + 5, gy); c.lineTo(gx + 8, gy - 9); c.stroke();
+  }
+
+  // 4. Det lille røde træsommerhus på toppen af bakken (vinduet til højre sidder præcis på (40, -1010)!)
+  const hx = -238, hw = 376, hy = -1086, hh = 160;
+  // Hvid saksekant rundt om hele sommerhuset
+  R(c, hx - 7, hy - 6, hw + 14, hh + 12, '#fff', 4);
+  P(c, [hx - 36, hy + 8, hx + hw / 2, hy - 96, hx + hw + 36, hy + 8], '#fff');
+  // Skorsten
+  R(c, -152, hy - 92, 30, 56, '#fff', 2);
+  R(c, -147, hy - 87, 20, 48, '#5a3420', 1);
+  // Selve de røde træbrædder (svenskrødt træsommerhus)
+  R(c, hx, hy, hw, hh, '#b82924', 2);
+  c.fillStyle = 'rgba(0,0,0,.15)';
+  for (let y = hy + 14; y < hy + hh; y += 14) c.fillRect(hx, y, hw, 2.5); // vandrette træbrædder
+  // Hvide hjørnelister og sokkel
+  R(c, hx, hy, 12, hh, '#fff'); R(c, hx + hw - 12, hy, 12, hh, '#fff');
+  R(c, hx - 6, hy + hh - 10, hw + 12, 12, '#cfd6dd', 2);
+  // Mørkt sadeltag med hvid vindskede
+  P(c, [hx - 28, hy + 4, hx + hw / 2, hy - 88, hx + hw + 28, hy + 4], '#2a2d36');
+  c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(hx - 28, hy + 4); c.lineTo(hx + hw / 2, hy - 88); c.lineTo(hx + hw + 28, hy + 4); c.stroke();
+  // Hvid trædør i midten med lille figur der kigger ud af ruden
+  R(c, -76, -1042, 54, 108, '#fff', 3); R(c, -70, -1036, 42, 98, '#8d1e1a', 2);
+  R(c, -62, -1026, 26, 36, '#ffd21f', 2);
+  c.save(); c.beginPath(); c.rect(-62, -1026, 26, 36); c.clip();
+  doll(c, t, { char: (char + 11) % 25, seed: 9 }, -49, -962, 'idle', { s: 0.56 });
+  c.restore();
+  O(c, -35, -982, 3.2, 3.2, '#ffd21f');
+  // Venstre sommerhusvindue (præcis samme størrelse som højre: 92×116, med flere festende figurer!)
+  R(c, -202, -1068, 92, 116, '#fff', 3); R(c, -195, -1061, 78, 102, '#ffd21f');
+  c.save(); c.beginPath(); c.rect(-195, -1061, 78, 102); c.clip();
+  doll(c, t, { char: (char + 3) % 25, seed: 2 }, -176, -934, 'party', { s: 0.72 });
+  doll(c, t, { char: (char + 8) % 25, seed: 5 }, -136, -934, 'cheer', { s: 0.72 });
+  doll(c, t, { char: (char + 14) % 25, seed: 7 }, -156, -922, 'party', { s: 0.76 });
+  c.restore();
+  R(c, -158, -1061, 4, 102, '#fff'); R(c, -195, -1012, 78, 4, '#fff');
+  R(c, -210, -956, 108, 9, '#fff', 2);
+  // Højre vindue (præcis samme størrelse 92×116 ved x = 40, y = -1010 — med figurer inde i stuen!)
+  R(c, -6, -1068, 92, 116, '#fff', 3);
+  R(c, 1, -1061, 78, 102, '#ffd21f');
+  c.save(); c.beginPath(); c.rect(1, -1061, 78, 102); c.clip();
+  doll(c, t, { char: (char + 5) % 25, seed: 4 }, 18, -932, 'party', { s: 0.68 });
+  doll(c, t, { char: (char + 17) % 25, seed: 6 }, 62, -932, 'cheer', { s: 0.68 });
+  c.restore();
+  R(c, -14, -956, 108, 9, '#fff', 2);
 }
 
 export function stik(canvas, f, now, onEnd) { // f: {at, by: {name, char}, outs: [{name, char}, …]}
@@ -145,24 +268,36 @@ function draw(c, W, H, t, f, k, vs) {
     wall(FIELDS[0], 2); const go = inOut(prog(t, TAKE, TAKE + 1.1)), up = t > TAKE + 1.3;
     cam(lerp(120, 10, go), -98, 380, () => room(c, t, k, vs, { blade: false, prize: !up, vDraw: body, kDraw: f => f || doll(c, t, k, lerp(118, -8, go), 4 + (go < 1 ? bob : -12 * Math.abs(Math.sin(t * 7))), up ? 'cheer' : 'walk', { eyes: up ? [0, -1] : [-0.8, 0.6], front: () => up && item(c, cup(), 0, -124, 0.72, 0.05 * Math.sin(t * 9)) }) }));
     if (up) ransom(c, 'KUN MIN!', mid, H * 0.1, big * 1.3, t - TAKE - 1.3, { max, rot: -0.03 });
-  } else if (t < SAY) { // rygsækken med det lille røde reb i siden
-    wall(FIELDS[1], 3); const s = Math.min(W / 210, H / 225), y = lerp(H * 1.5, H * 0.9, outBack(prog(t, BAG, BAG + 0.45))), sway = 0.04 * Math.sin(t * 5), hot = prog(t, BAG + 1.1, BAG + 1.5);
-    c.save(); c.translate(mid, y); c.rotate(sway); c.scale(s, s); item(c, cup(), -14, -104, 0.55, -0.2); put(c, bag(), 4); coil(c, 42, -56, 1 + 0.04 * hot * Math.sin(t * 9));
-    if (hot) { c.strokeStyle = RED; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 40 * hot; i++) { const a = -2 + i / 40 * TAU * 1.08; c.lineTo(42 + Math.cos(a) * (21 + i * 0.06), -56 + Math.sin(a) * (60 + i * 0.06)); } c.stroke(); } c.restore();
-    top(hot ? 'I siden sidder et lille rødt reb' : `${by} tager sin rygsæk`, hot ? BAG + 1.1 : BAG + 0.2);
-  } else if (t < SLIDE) { // replikken, rebet, springet
-    wall(FIELDS[4]); const th = prog(t, THROW + 0.3, THROW + 0.9), j = prog(t, JUMP, JUMP + 1.1), kx = HIT + 8, thrown = th >= 1;
-    const inWin = j > 0.5, px = lerp(kx, WX, clamp(j * 2)), py = 4 - 56 * outCubic(clamp(j * 2)) - 30 * Math.sin(Math.PI * clamp(j * 2)) + 190 * inCubic(clamp(j * 2 - 1)), pack = packed(c, true);
-    cam(HIT + 45, -82, lerp(330, 290, prog(t, SAY, THROW)), () => room(c, t, k, vs, {
+  } else if (t < SAY) { // Krudtminister Frede ruller en enorm rød/guld nytårsraket ind!
+    wall(FIELDS[1], 3); const s = Math.min(W / 320, H / 235), xIn = lerp(-W * 0.6, 0, outBack(prog(t, BAG, BAG + 0.55))), sway = 0.03 * Math.sin(t * 5), hot = prog(t, BAG + 1.1, BAG + 1.5);
+    c.save(); c.translate(mid + xIn, H * 0.72); c.rotate(sway); c.scale(s, s);
+    drawFrede(c, t, -118, 52, 'cheer', 1.06);
+    item(c, giantRocket(), 42, 0, 1.05 + 0.03 * hot * Math.sin(t * 9));
+    item(c, cup(), 46, -44, 0.52, -0.14);
+    if (hot) { c.strokeStyle = RED; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 40 * hot; i++) { const a = -2 + i / 40 * TAU * 1.08; c.lineTo(42 + Math.cos(a) * (128 + i * 0.1), 0 + Math.sin(a) * (54 + i * 0.06)); } c.stroke(); }
+    c.restore();
+    top(hot ? 'En kæmpe nytårsraket!' : 'Krudtminister Frede ruller noget ind …', hot ? BAG + 1.1 : BAG + 0.2);
+  } else if (t < SLIDE) { // Frede tænder kæmperaketten, og stikkeren drøner ud ad vinduet!
+    wall(FIELDS[4]); const lit = t >= THROW + 0.2, j = prog(t, JUMP, JUMP + 1.1), kx = HIT - 12, fx = kx - 102;
+    const inWin = j > 0.35, px = lerp(kx + 24, WX + 180, inCubic(j)), py = -42 - 76 * outCubic(clamp(j * 1.5));
+    cam(HIT + 25, -86, lerp(400, 360, prog(t, SAY, THROW)), () => room(c, t, k, vs, {
       blade: false, prize: false, open: true, vDraw: body,
-      kDraw: f => { if (!f) return; c.save(); if (inWin) { c.beginPath(); c.rect(WX - 64, -400, 128, 352); c.clip(); }
-        doll(c, t, k, px, py, j > 0 ? 'cheer' : 'hold', { eyes: t < THROW ? [0, 0] : [1, 0.2], rot: 0.25 * Math.sin(Math.PI * j), ...pack, front: () => { pack.front(); if (t < THROW + 0.3) coil(c, 31, -36, 0.62); } }); c.restore(); },
-      front: () => { if (th > 0) { const tip = [lerp(kx + 30, WX, th), -52 - 70 * Math.sin(Math.PI * th) + 3 * th]; cord(c, [[WX - 58, -20], [lerp(kx + 30, WX - 20, th), lerp(-20, -48, th)], tip], 3); if (!thrown) coil(c, ...tip, 0.62); } },
+      kDraw: f => {
+        if (!f) return;
+        drawFrede(c, t, fx, 10, j > 0 ? 'cheer' : 'light', 0.98);
+        c.save(); if (inWin) { c.beginPath(); c.rect(WX - 120, -400, 380, 360); c.clip(); }
+        rideRocket(c, t, k, px, py, -0.14 - 0.18 * j, 0.84, lit);
+        c.restore();
+      },
+      front: () => {
+        if (lit) burst(c, t, THROW + 0.2, px - 80, py + 12, { n: 45, seed: 7, speed: 240, g: 300, life: 1.4, size: 5, colors: ['#ffd21f', '#ff6a00', RED, '#fff'] });
+      },
     }));
-    if (t < THROW) say('Man ved aldrig, hvornår man har brug for et reb', kx, -128, SAY + 0.2); else if (j > 0) ransom(c, 'HOP!', mid * 0.6, H * 0.12, big * 1.4, t - JUMP, { max: W * 0.5 });
+    if (t < THROW) say('Jeg er Krudtminister!', fx, -144, SAY + 0.2);
+    else if (j > 0) ransom(c, 'FULD KRUDT!', mid * 0.65, H * 0.12, big * 1.4, t - JUMP, { max: W * 0.55 });
   } else if (t < PAGE) outside();
   else { wall(FIELDS[0], 4); bits(c, t, W, H, 60); }
-  if (t >= PAGE) spinPage(c, frontPage('stik' + f.at + by + out, { kicker: '1. januar 2027', head: `${by} stak af med præmien`, sub: `${out[0].toUpperCase() + out.slice(1)} blev stukket i ryggen af ${n > 1 && n < 4 ? 'deres' : 'sin'} egen holdkammerat`, field: FIELDS[1], photo: (c, ph) => { const s = ph / 190; c.scale(s, s); cord(c, [[24, -400], [26, 20]], 3); doll(c, 0, k, 0, 0, 'hold', { eyes: [0, 0], ...packed(c, true) }); } }), W, H, prog(t, PAGE, PAGE + 0.9), t);
+  if (t >= PAGE) spinPage(c, frontPage('stik-raket' + f.at + by + out, { kicker: '1. januar 2027 · KRUDTMINISTERIET', head: `${by} stak af på Fredes kæmperaket`, sub: `${out[0].toUpperCase() + out.slice(1)} blev stukket i ryggen — Krudtminister Frede leverede flugten`, field: FIELDS[1], photo: (c, ph) => { const s = Math.min(ph / 195, 580 / 360); c.scale(s, s); drawFrede(c, 0, -118, 22, 'cheer', 0.9); rideRocket(c, 0, k, 32, -18, -0.14, 0.84, true); } }), W, H, prog(t, PAGE, PAGE + 0.9), t);
   for (const a of [KNIFE, ...hits, LAND, PAGE + 0.85]) misprint(c, W, H, t - a, a === DOWN ? 1.5 : 0.8);
   grain(c, W, H, t);
 
@@ -183,14 +318,29 @@ function draw(c, W, H, t, f, k, vs) {
     c.restore(); if (text) headline(c, text, mid, H * 0.11, big, { max, lines: 2, bg: kind === 'ond' ? INK : '#fff', fg: kind === 'ond' ? PAPER : INK, rot: i % 2 ? 0.03 : -0.03 });
   }
 
-  function outside() { // ned ad facaden
-    const q = prog(t, SLIDE + 0.2, LAND), y = lerp(-900, 0, q ** 1.6), run = prog(t, LAND + 0.35, PAGE), x = -26 + 620 * inCubic(run), sway = q < 1 ? 0.1 * Math.sin(t * 5) : 0; wall(INK);
-    const nb = Math.floor(t / 0.7); for (let i = nb - 2; i <= nb; i++) burst(c, t, i * 0.7, W * hash(i * 3), H * (0.15 + 0.4 * hash(i)), { n: 40, seed: i, speed: H * 0.4, g: 120, life: 1.6, size: 7, colors: [FIELDS[i % 6], '#fff'] });
-    cam(lerp(30, 90, run), Math.min(-90, y - 62), 380, () => {
+  function outside() { // kæmperaket-flugt tværs over nattehimlen over sommerhuse, bakker, bugten og Aarhus!
+    const q = prog(t, SLIDE, PAGE);
+    const x = lerp(65, 760, q ** 1.1);
+    const y = lerp(-985, -1040, q) - 85 * Math.sin(q * Math.PI);
+    const tilt = -0.18 + 0.1 * Math.sin(q * Math.PI);
+    wall(INK);
+    const nb = Math.floor(t / 0.5);
+    for (let i = nb - 3; i <= nb; i++) burst(c, t, i * 0.5, W * hash(i * 3), H * (0.12 + 0.42 * hash(i)), { n: 44, seed: i, speed: H * 0.42, g: 120, life: 1.6, size: 7, colors: [FIELDS[i % 6 < 0 ? 0 : i % 6], '#ffd21f', '#fff'] });
+    cam(lerp(40, Math.min(500, x - 60), q), lerp(-960, -985, q), lerp(520, 640, q), () => {
       facade(c, t, k.char);
-      const pts = []; for (let i = 0; i <= 30; i++) { const yy = -960 + i * 31.4; pts.push([yy < y - 60 ? lerp(0, sway * 60, prog(yy, -960, y - 60)) : 5 * Math.sin(i * 0.9 + t * 7) * (1 - q), yy]); } cord(c, pts, 3.4);
-      doll(c, t, k, x + sway * 60, y + 4 + (run > 0 ? bob : 0), run > 0 ? 'walk' : 'hold', { eyes: run > 0 ? [1, 0] : [0.4, 0.9], rot: sway, ...packed(c, true) });
+      // Frede vinker stolt fra sommerhusvinduet!
+      c.save(); c.beginPath(); c.rect(1, -1061, 78, 102); c.clip();
+      drawFrede(c, t, 40, -930, 'cheer', 0.85);
+      c.restore();
+      // Gnistspor efter kæmperaketten
+      for (let i = 1; i <= 16; i++) {
+        const qp = clamp(q - i * 0.016);
+        const tx = lerp(65, 760, qp ** 1.1), ty = lerp(-985, -1040, qp) - 85 * Math.sin(qp * Math.PI);
+        O(c, tx - 86 + (hash(i * 5 + tick(t, 12)) - 0.5) * 22, ty + 14 + (hash(i * 9 + tick(t, 12)) - 0.5) * 22, Math.max(2, 12 - i * 0.65), Math.max(2, 12 - i * 0.65), i % 2 ? '#ffd21f' : '#ff6a00');
+      }
+      rideRocket(c, t, k, x, y, tilt, 0.92, true);
     });
-    if (t < LAND) top('Ned ad rebet', SLIDE + 0.2); else ransom(c, 'GODT NYTÅR!', mid, H * 0.12, big * 1.2, t - LAND, { max, rot: -0.03, gap: 0.02 });
+    if (t < LAND) top('Afsted på Fredes kæmperaket!', SLIDE + 0.2);
+    else ransom(c, 'GODT NYTÅR!', mid, H * 0.12, big * 1.25, t - LAND, { max, rot: -0.03, gap: 0.02 });
   }
 }

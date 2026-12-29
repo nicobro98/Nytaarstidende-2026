@@ -57,6 +57,7 @@ export function put(c, v, lift = 5) {
 const STATES = {
   idle: {}, walk: { run: 0.45 }, party: { run: 0.3, cheer: 0.8 }, near: { fear: 0.45 }, fear: { fear: 1 }, cheer: { cheer: 1 }, dead: { dead: true }, char: { char: 1, fear: 1 }, corpse: { char: 1, dead: true }, ice: { ice: 1, fear: 1 },
   hold: { fork: 0.001 }, evil: { evil: true, fork: 0.001 }, glad: { cheer: 0.4, fork: 0.001 },
+  moleFear: { fear: 1, mole: true }, moleRun: { fear: 1, run: 1, mole: true }, moleCorpse: { char: 1, dead: true, mole: true }, moleCheer: { cheer: 0.6, mole: true },
 };
 const bucket = r => (r < 0.75 ? 0.8 : r < 1.3 ? 1.35 : 2.2);
 const frame = (t, o) => tick(t + o.seed * 0.37, 7) % 2;
@@ -67,7 +68,7 @@ export function folk(t, o, state, res, blind) { // blind: uden øjne, så de kan
 }
 // Billeder til almindelig HTML: hele figuren eller kun hovedet
 const url = (key, w, h, dx, dy, state) => memo(key, () => { const v = folk(0, { char: +key.split(':')[1], seed: 0 }, state, 1.3), k = canvas(w * 1.35, h * 1.35), c = k.getContext('2d'); c.scale(1.35, 1.35); c.drawImage(v.img, dx, dy, v.w, v.h); const src = k.toDataURL('image/webp', 0.8); return { src }; }).src;
-export const portrait = i => url(`por:${i}`, 116, 176, -20, -14, 'cheer');
+export const portrait = (i, st = 'cheer') => url(`por:${i}:${st}`, 116, 176, -20, -14, st);
 export const ico = i => `<img class="ico" src="${url(`ico:${i}`, 100, 100, -28, -38, 'idle')}" alt="${CHARS[i]}">`;
 export const wingCut = (open, res) => { const k = Math.round(open * 5); return cutout('wings' + k, 230, 210, 115, 160, bucket(res), c => wings(c, k / 5, 0), 4); };
 export const forkCut = res => cutout('fork', 190, 56, 55, 28, bucket(res), c => pitchfork(c, 125), 4);

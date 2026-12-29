@@ -24,6 +24,8 @@ import { finale, FINALE_END } from '/spil/finale.js';
 import { sceneRun, sceneEnd } from '/spil/bus.js';
 import { draw as cardDraw } from '/spil/kort.js';
 import { mount, unmount } from '/spil/ev.js';
+import { raket } from '/spil/raket.js';
+import { sandorm } from '/spil/sandorm.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), show = $('#show'), warn = $('#warn');
 const store = { get: () => { try { return JSON.parse(localStorage.quiz || 'null'); } catch { return null; } }, set: v => { try { v ? localStorage.quiz = JSON.stringify(v) : localStorage.removeItem('quiz'); } catch {} } };
@@ -108,7 +110,7 @@ function render() {
   live();
   if (s.ev?.scr) { closeShow(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); return mount($('#ev'), s.ev, net.now, net.send, s.score); }
   unmount($('#ev'));
-  if (s.ev) return openShow('e' + s.ev.id + s.ev.stage + s.ev.at, c => (s.ev.stage === 'draw' ? cardDraw(c, s.ev, net.now) : wheel(c, s.ev.w, net.now)));
+  if (s.ev) return openShow('e' + s.ev.id + s.ev.stage + s.ev.at, c => (s.ev.stage === 'draw' ? cardDraw(c, s.ev, net.now) : s.ev.stage === 'raket' ? raket(c, s.ev.raket, net.now) : s.ev.stage === 'sandorm' ? sandorm(c, s.ev.sandorm, net.now) : wheel(c, s.ev.w, net.now)));
   if (s.phase === 'final') {
     if (net.now() < s.final.at + FINALE_END * 1000) openShow('f' + s.final.at, c => finale(c, s.final, net.now, () => setTimeout(render)));
     else {
@@ -122,7 +124,7 @@ function render() {
     const waiting = s.individual && !s.mixed;
     return draw('lobby' + waiting + s.me.name, `${head}${field(waiting ? 'Du er med!' : 'Dit hold', '#7fe0b0')}<div class="in"><h1>${esc(s.me.name.replaceAll(' + ', ' & '))}</h1><p>${waiting ? 'Vent på, at værten blander holdene.' : 'Find hinanden! Tal sammen, før I svarer. Det første svar fra holdet tæller.'}</p><canvas class="cast" style="height:300px"></canvas></div>`, () => dance(waiting ? 'all' : 'cheer'));
   }
-  if (s.phase === 'ready') return draw('ready', `${head}${field('Gør jer klar', '#7fe0b0')}<div class="in"><h1>${esc(s.me.name)}</h1><p>Det første svar fra holdet tæller.</p><canvas class="cast"></canvas></div>`, () => dance('cheer'));
+  if (s.phase === 'ready') return draw('ready' + (s.mole ? s.mole.word : ''), `${head}${field(s.mole ? 'Hemmelig opgave' : 'Gør jer klar', s.mole ? '#ffd21f' : '#7fe0b0')}<div class="in"><h1>${esc(s.me.name)}</h1>${s.mole ? `<p><b>I er aftenens MULDVARP!</b> Hold telefonen for jer selv.</p><p>Flet ordet <b style="background:#ffd21f;padding:2px 8px">${esc(s.mole.word)}</b> naturligt ind i samtalen i løbet af aftenen. Hver gang giver <b>+250 point</b> til jeres hemmelige pulje.</p><p>Tryk på den gule <b>Udgave</b>-knap her på telefonen (eller lad værten give jer point), hver gang I siger ordet.</p>` : '<p>Det første svar fra holdet tæller.</p>'}<canvas class="cast"></canvas></div>`, () => dance('cheer'));
   if (s.phase === 'review') return draw('review', `${head}${field('Slut!', '#ff8a1f')}<div class="in"><h1>Der er ikke flere sange</h1><p>Svarene bliver gennemgået. Hold øje med skærmen, for vinderen bliver afsløret her.</p><canvas class="cast"></canvas></div>`, () => dance());
   if (s.phase !== 'q') return;
   if (lastN !== s.n) { if (lastN !== undefined || s.n === 1) wipe(col); lastN = s.n; }
@@ -141,7 +143,27 @@ function render() {
 function live() { // point og navn opdateres uden at røre et svar, man er ved at skrive
   setTimeout(() => {
     const s = state; if (!s?.me) return; if ($('#pts')) $('#pts').textContent = points(s.score) + ' point'; if ($('#who')) $('#who').textContent = s.me.name;
+    let bar = $('#molebar');
+    const showMole = s.mole && ['ready', 'q'].includes(s.phase);
+    const showAccuse = s.canAccuse && s.phase === 'q';
+    if (!showMole && !showAccuse) { bar?.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'molebar'; bar.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:6px 14px;background:#faf6ee;border-bottom:1.5px solid #141414'; const m = $('.mast'); if (m) m.after(bar); }
+    const html = showMole
+      ? `<span class="small" style="margin-right:auto">Ord: <b>${esc(s.mole.word)}</b> (${points(s.mole.pts)} pt)</span><button type="button" id="moleTap" style="background:#ffd21f;color:#141414;font-weight:800;padding:4px 10px;border:2px solid #141414">Udgave nr. ${s.mole.n + 1} (+250)</button>`
+      : `<button type="button" id="accuseBtn" style="background:#ffd21f;color:#141414;font-weight:800;padding:4px 10px;border:2px solid #141414">Anklag muldvarpen</button>`;
+    if (bar.dataset.h !== html) {
+      bar.dataset.h = html; bar.innerHTML = html;
+      const tap = $('#moleTap'); if (tap) tap.onclick = () => net.send({ t: 'mole' });
+      const acc = $('#accuseBtn'); if (acc) acc.onclick = openAccuse;
+    }
   });
+}
+function openAccuse() {
+  const d = document.createElement('dialog');
+  d.innerHTML = `<h1>Hvem er muldvarpen?</h1><p>Flertallet af holdene skal være enige om, hvem der er muldvarp. Gætter I rigtigt, deler I muldvarpens point! Gætter flertallet forkert, fortsætter muldvarpen og beholder sine point.</p><form><label>Hold<select required><option value="">Vælg hold</option>${state.teams.filter(t => t.id !== state.me.id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label><label>Deres hemmelige ord (valgfrit gæt)<input maxlength="40" autocomplete="off" placeholder="Fx synergi …"></label><button class="main">Stem / Anklag</button></form><button type="button" class="no">Fortryd</button>`;
+  document.body.append(d); d.onclose = () => d.remove(); d.querySelector('.no').onclick = () => d.close();
+  d.querySelector('form').onsubmit = e => { e.preventDefault(); net.send({ t: 'accuse', target: d.querySelector('select').value, word: d.querySelector('input').value || '?' }); d.close(); };
+  d.showModal();
 }
 
 function ending() {

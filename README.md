@@ -12,9 +12,9 @@ En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en c
 
 ## Kom i gang med AI-agent (Plugin / Skill)
 
-Installér `nytaarsquiz` og skriv **"spil nytårsquiz"**. Spillet skal altid ligge på værtens egen personlige Cloudflare-konto. Brug aldrig en fælles server eller en organisationskonto. Spillerne skal kun bruge linket eller QR-koden.
+Installér `nytaarsquiz` og skriv **"spil nytårsquiz"**. Det første agenten gør, er at **teste din Cloudflare-opsætning** og hjælpe dig med at oprette en gratis personlig Cloudflare-konto, hvis du ikke allerede har en. Spillet skal altid ligge på værtens egen personlige Cloudflare-konto — brug aldrig en fælles server eller en organisationskonto. Spillerne skal kun bruge linket eller QR-koden.
 
-Vælg din personlige konto, når agenten spørger. Ved hver start udgiver agenten spillet på din Worker `nytaarstidende-2026` og åbner Spotify og værtsiden. Hvis kontoen eller adressen ikke kan bekræftes, stopper opstarten.
+Vælg din personlige konto, når agenten spørger. Agenten verificerer kontoen med en testkørsel og udgiver derefter spillet på din Worker `nytaarstidende-2026`, hvorefter Spotify og værtsiden åbner automatisk. Hvis kontoen eller adressen ikke kan bekræftes, stopper opstarten.
 
 ### Claude Code
 
@@ -52,11 +52,21 @@ copilot plugin install nytaarsquiz@Nytaarstidende-2026
 
 ### Manuel start (uden AI-agent)
 
-Kør fra projektmappen med Node.js og Bash. Vælg ID'et for din personlige konto fra listen. Erstat `DIT_KONTO_ID` i den sidste kommando.
+Start altid med at teste din Cloudflare-opsætning. Har du ikke en Cloudflare-konto endnu, kan du oprette en gratis på [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) og aktivere dit gratis `workers.dev`-subdomæne under **Workers & Pages**.
+
+Kør fra projektmappen med Node.js (v20+) og Bash. Erstat `DIT_KONTO_ID` med ID'et på din personlige konto fra listen:
 
 ```sh
-npx wrangler login
-npx wrangler whoami
+# 1. Tjek om Cloudflare allerede er sat op
+bash skills/play-nytaarsquiz/scripts/check-cloudflare.sh
+
+# 2. Hvis ikke logget ind endnu:
+npx --yes wrangler login
+
+# 3. Test konto + Worker-konfiguration (dry-run)
+bash skills/play-nytaarsquiz/scripts/check-cloudflare.sh --account DIT_KONTO_ID
+
+# 4. Udgiv og start spillet
 bash skills/play-nytaarsquiz/scripts/launch.sh --account DIT_KONTO_ID
 ```
 
@@ -82,7 +92,7 @@ Musikken afspilles med Spotifys indlejrede afspiller på værtens skærm og brug
 | `quiz/likely.js` | Udsagn til "Hvem er mest likely til at ..." |
 | `quiz/cards.js` | Overraskelseskort og pointbeløb |
 | `quiz/worker.js` | Server og spilregler |
-| `public/spil/chars.js` | De 26 håndtegnede spillerfigurer |
+| `public/spil/chars.js` | De 25 håndtegnede spillerfigurer |
 | `public/spil/` | Animationer, lyd og udseende |
 
-En sang er enten et Spotify-nummer (det sidste i et link som `open.spotify.com/track/...`) eller stien til en lydfil i `public/`, for eksempel `/spil/lyd/nykryds.m4a`.
+En sang er enten et Spotify-nummer (det sidste i et link som `open.spotify.com/track/...`) eller stien til en lokal lydfil i `public/spil/lyd/`.

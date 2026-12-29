@@ -220,16 +220,43 @@ export function character(c, t, i, o) {
   const ph = t * (o.run ? 16 : 3) + o.seed * 5, stride = o.run * 20 * Math.sin(ph), up = Math.max(o.cheer, o.fear), bob = o.dead || o.ice ? 0 : Math.abs(Math.sin(t * (4 + o.cheer * 5) + o.seed * 4)) * (1 + 8 * o.cheer), w = k.w || 22;
   c.save(); c.translate(o.fear * Math.sin(t * 55 + o.seed) * 1.6, -bob); if (k.lean) c.rotate(k.lean + (k.legs ? 0 : stride * 0.004)); else if (!k.legs) c.rotate(stride * 0.006);
   if (k.tail) L(c, k.tail, 11, -14, -38, -32, -34, -40, -50);
+  if (o.mole) { L(c, '#d98c8c', 7, -14, -36, -31, -28, -42, -40); O(c, '#f0a5a5', -42, -40, 4); }
   if (k.legs) for (const s of [-1, 1]) { const x = s * Math.max(6, w * 0.45); L(c, k.legs, k.thin ? 7 : 10, x, -34, x + s + stride * 0.5 * -s, -17, x + s * 2 - stride * s, -4);
     if (k.halfTights) L(c, k.halfTights, 10, x, -32, x + s * (1 - stride * 0.5) * 0.76, -21);
     L(c, k.shoes ?? INK, 8, x + s * 2 - stride * s, -3, x + s * 7 - stride * s, -3); if (k.shoes) L(c, INK, 2, x + s * 1 - stride * s, 1, x + s * 8 - stride * s, 1); }
   if (k.back) { c.save(); c.translate(0, -88); k.back(c); c.restore(); }
   const wave = Math.sin(t * 11 + o.seed * 7) * 7 * up, skin = k.skin, sleeve = k.bare ? skin : k.shirt;
-  const arm = s => { const x = s * (w - 2), ex = s * lerp(w + 9, w + 15, up), ey = lerp(-46, -70, up), hx = s * lerp(w + 6, w + 17, up) + wave, hy = lerp(-32, -92, up); L(c, sleeve, k.thin ? 7 : 9, x, -58, ex, ey, hx, hy); if (s === 1) k.hand?.(c, hx, hy); O(c, skin, hx, hy, 5.5); };
+  const arm = s => {
+    const x = s * (w - 2), ex = s * lerp(w + 9, w + 15, up), ey = lerp(-46, -70, up), hx = s * lerp(w + 6, w + 17, up) + wave, hy = lerp(-32, -92, up);
+    L(c, sleeve, k.thin ? 7 : 9, x, -58, ex, ey, hx, hy);
+    if (s === 1 && !o.mole) k.hand?.(c, hx, hy);
+    if (o.mole) {
+      // Muldvarpe-gravehandsker med kløer
+      for (const dy of [-5, 0, 5]) L(c, '#f6e7d4', 3.4, hx + s * 5, hy + dy * 0.6, hx + s * 14, hy + dy);
+      O(c, '#f09b9b', hx, hy, 9.5, 8);
+      L(c, '#c96f6f', 2, hx - s * 3, hy - 3, hx + s * 4, hy - 3);
+    } else O(c, skin, hx, hy, 5.5);
+  };
   arm(-1); if (!o.fork) arm(1);
   if (k.w) R(c, k.shirt, -k.w, -66, k.w * 2, 36, 9); k.body?.(c);
   if (o.fork) { L(c, sleeve, 9, w - 3, -58, w + 6, -50, 26, -53); O(c, skin, 26, -53, 5.5); }
-  c.translate(0, -88); if (!o.dead && !k.lean) c.rotate(0.06 * Math.sin(ph)); k.head(c); if (!o.blind) eyes(c, k, o); k.front?.(c); if (k.front && !o.blind && (k.cool || o.evil)) eyes(c, k, o);
+  c.translate(0, -88); if (!o.dead && !k.lean) c.rotate(0.06 * Math.sin(ph));
+  if (o.mole) for (const s of [-1, 1]) { O(c, '#4e392d', s * 22, -23, 11, 11); O(c, '#f09b9b', s * 22, -23, 6.2, 6.2); }
+  k.head(c); if (!o.blind) eyes(c, k, o); k.front?.(c); if (k.front && !o.blind && (k.cool || o.evil)) eyes(c, k, o);
+  if (o.mole) {
+    // Store fortænder, lyserød muldvarpenæse og knurhår
+    const my = k.my ?? 12;
+    R(c, INK, -7.5, my - 2, 15, 11, 2);
+    R(c, '#fff', -6.2, my - 1, 5.6, 9, 1.2);
+    R(c, '#fff', 0.6, my - 1, 5.6, 9, 1.2);
+    O(c, '#f09b9b', 0, 5, 9.5, 6.5);
+    O(c, '#e25d76', 0, 3, 5.4, 4.2);
+    O(c, '#fff', -1.8, 1.8, 1.4, 1);
+    for (const s of [-1, 1]) {
+      L(c, INK, 1.7, s * 8, 4, s * 20, 2);
+      L(c, INK, 1.7, s * 8, 7, s * 19, 9);
+    }
+  }
   c.restore();
   if (o.char || o.ice) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = o.char ? 'rgba(18,12,10,.86)' : 'rgba(140,215,250,.72)'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
 }

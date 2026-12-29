@@ -24,6 +24,9 @@ import { draw } from './kort.js';
 import { wheel } from './wheel.js';
 import { finale } from './finale.js';
 import { sceneRun, sceneEnd } from './bus.js';
+import { moleFx } from './molefx.js';
+import { raket } from './raket.js';
+import { sandorm } from './sandorm.js';
 
 const $ = selector => document.querySelector(selector);
 let state, offset = 0, stop, key, idle;
@@ -38,6 +41,7 @@ channel.postMessage('ready');
 function render() {
   const s = state, e = s?.ev, f = s?.final;
   intro(s ?? {}, now);
+  moleFx(s?.molePing);
   const extra = f?.stabs?.find(x => now() < x.at + sceneEnd(x) * 1000);
   const result = s?.results && !extra;
   const message = !s ? 'Venter på værten …' : result ? (f.stage === 'done' ? 'Vinder: ' : 'I spidsen: ') +
@@ -53,7 +57,7 @@ function render() {
   $('#show').hidden = next === 'scene' || next === 'pause';
   const cv = $('#show canvas');
   if (next === 'pause') return;
-  if (e) stop = e.stage === 'draw' ? draw(cv, e, now) : wheel(cv, e.w, now);
+  if (e) stop = e.stage === 'draw' ? draw(cv, e, now) : e.stage === 'raket' ? raket(cv, e.raket, now) : e.stage === 'sandorm' ? sandorm(cv, e.sandorm, now) : wheel(cv, e.w, now);
   else if (extra) stop = sceneRun(cv, extra, now, () => setTimeout(render));
   else if (f) stop = finale(cv, f, now);
   else stop = scene($('#scene'), () => ({ ...state, now: now() }));

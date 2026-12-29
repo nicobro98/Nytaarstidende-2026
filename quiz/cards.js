@@ -5,7 +5,8 @@ import SONGS from './songs.js';
 const trendSong = id => SONGS.find(s => s.id === id)?.trend;
 
 // Et rigtigt svar giver 5000 point i første sekund og 3000 i det sidste, så beløbene svarer til ½-2 sange.
-export const VALUE = { tax: 1500, box: 5000, share: 2500, steal: 5000, bomb: 4000, bid: 250 };
+export const VALUE = { tax: 1500, box: 5000, share: 2500, steal: 5000, bomb: 4000, bid: 250, mole: 250, moleMax: 30 };
+const WORDS = [['hybridkrig', /hybrid\s*-?krig/], ['synergi', /synergi/], ['lurendrejer', /lurendrej/], ['maxxe', /maxx/]];
 const nf = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 const TEMPO = 1; // testene sætter farten op
 const DRAW = 16000, WHEEL = 14500, VOTE = 15000, RESULT = 15000, BID = 25000; // DRAW og WHEEL følger animationerne i spil/kort.js og spil/wheel.js
@@ -109,7 +110,9 @@ export class Cards {
 
   start() {
     const g = this.g;
-    Object.assign(g, { deck: g.nokort ? [] : shuffle(Object.keys(CARDS)), cardWait: false, adj: [], fired: [], lastCard: -9, paused: -1, cardDue: 0, ev: null, undo: [], reveal: [], slots: g.nokort ? { list: [], doom: -1, half: g.order.length } : plan(g.order.length, Object.keys(CARDS).filter(k => this.can(k)).length, this.can('dom')) }); // kun kort, der kan lade sig gøre med de hold, der er
+    Object.assign(g, { deck: g.nokort ? [] : shuffle(Object.keys(CARDS)), cardWait: false, adj: [], fired: [], lastCard: -9, paused: -1, cardDue: 0, ev: null, undo: [], reveal: [], claims: [], slots: g.nokort ? { list: [], doom: -1, half: g.order.length } : plan(g.order.length, Object.keys(CARDS).filter(k => this.can(k)).length, this.can('dom')) }); // kun kort, der kan lade sig gøre med de hold, der er
+    const w = pick(WORDS);
+    g.mole = !g.nomuld && g.teams.length > 1 ? { team: pick(g.teams).id, word: w[0], n: 0, last: 0, open: false, claimed: [], solved: false, paid: false, ping: null } : null;
     g.opt = null; this.deal();
   }
 
@@ -117,12 +120,13 @@ export class Cards {
 
   // ---------- fortryd ----------
   snap(label) {
-    const g = this.g, { adj, deck, reveal } = g;
-    g.undo.push(JSON.stringify({ label, adj, deck, reveal, mem: g.teams.map(t => [t.id, t.members]) })); if (g.undo.length > 12) g.undo.shift();
+    const g = this.g, { adj, deck, reveal, mole, claims } = g;
+    g.undo.push(JSON.stringify({ label, adj, deck, reveal, mole, claims, mem: g.teams.map(t => [t.id, t.members]) })); if (g.undo.length > 12) g.undo.shift();
   }
   undo() {
     const g = this.g; if (!g.undo?.length) return;
-    const { label, mem, ...rest } = JSON.parse(g.undo.pop()); Object.assign(g, rest);
+    const { label, mem, ...rest } = JSON.parse(g.undo.pop()), taps = g.mole?.n, ping = g.mole?.ping; Object.assign(g, rest);
+    if (g.mole && taps > g.mole.n) { g.mole.n = taps; g.mole.ping = ping; }
     for (const [id, members] of mem) { const t = this.team(id); if (t) t.members = members; }
     g.ev = null; return true;
   }
@@ -135,8 +139,9 @@ export class Cards {
     const f = this.find(memberId), to = this.team(toId); if (!f || !to || f.t === to || f.t.members.length < 2) return false;
     f.t.members = f.t.members.filter(p => p !== f.m); to.members.push(f.m); return true;
   }
-  gone() { // et hold er fjernet: intet må pege på det bagefter
+  gone(id) { // et hold er fjernet: intet må pege på det bagefter
     const g = this.g; if (!g.slots) return; g.undo = [];
+    if (id && g.mole?.team === id) { if (g.phase === 'ready' && g.teams.length > 1) g.mole.team = pick(g.teams).id; else g.mole = null; }
   }
   // ---------- hvornår ----------
   arm(i) { // kaldes, når en sang starter
@@ -169,11 +174,122 @@ export class Cards {
     this.snap(CARDS[card][0]); const n = 10; g.deck = g.deck.filter(k => k !== card); g.lastCard = g.cur;
     g.ev = { id: g.nextId++, card, stage: 'draw', at: Date.now() + 300, n, due: Date.now() + ms(DRAW) }; return true;
   }
+  moleMajority() {
+    const g = this.g, m = g.mole;
+    if (!m || !g.claims?.length) return null;
+    const voters = g.teams.filter(t => t.id !== m.team).length;
+    const need = Math.floor(voters / 2) + 1;
+    const tally = {};
+    for (const c of g.claims) tally[c.target] = (tally[c.target] ?? 0) + 1;
+    const top = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
+    return { voters, need, totalVotes: g.claims.length, topTarget: top?.[0] ?? null, topCount: top?.[1] ?? 0 };
+  }
+
   pause() { // mellem to sange: højst én ting ad gangen, efter sidste sang tømmes køen
     const g = this.g, last = g.cur === g.order.length - 1; if (!g.slots || !last && (g.lastCard === g.cur || g.paused === g.cur)) return false;
     const go = (card, label, fn) => { this.snap(label); g.paused = g.cur; g.ev = { id: g.nextId++, card, pause: true, at: Date.now() }; fn(g.ev); return true; };
+    const maj = this.moleMajority();
+    if (maj && (maj.topCount >= maj.need || maj.totalVotes >= maj.voters || last)) return go('mole', 'Anklagen', ev => this.judge(ev));
+    if (g.mole && !g.mole.open && g.cur + 1 >= g.order.length / 2) return go('mole', 'Muldvarpe-beskeden', () => { g.mole.open = true; this.done('MULDVARPEN!', 'Der er en muldvarp iblandt os. Flertallet af holdene skal blive enige om, hvem der er muldvarp. Gætter I rigtigt, deler vinderne muldvarpens point! Knappen ligger på telefonen.'); });
     const first = g.reveal[0]; if (first?.first && (last || g.cur >= first.from + 2)) return go('expose', 'Afsløringen', ev => this.expose(ev));
     return false;
+  }
+
+  moleTap(byHost, delta = 1) {
+    const g = this.g, m = g.mole;
+    if (!m || m.solved || m.paid || !['ready', 'q'].includes(g.phase)) return false;
+    if (delta < 0) { if (!byHost || m.n <= 0) return false; m.n--; return true; }
+    if (m.n >= VALUE.moleMax) return false;
+    if (!byHost && Date.now() - m.last < 1500) return false;
+    m.n++; m.last = Date.now();
+    m.ping = { id: g.nextId++, at: Date.now(), pts: VALUE.mole, n: m.n, total: m.n * VALUE.mole };
+    return true;
+  }
+
+  accuse(tid, target, word, err) {
+    const g = this.g, m = g.mole;
+    if (!m?.open || m.solved || m.paid) return err('Der er ingen aktiv muldvarp at anklage.');
+    if (tid === m.team) return err('I er selv muldvarpen!');
+    if (m.claimed.includes(tid)) return err('I har allerede brugt jeres ene anklage.');
+    if (!this.team(target) || target === tid) return err('Vælg et andet hold.');
+    const cleanWord = String(word ?? '').trim().slice(0, 40);
+    if (!cleanWord) return err('Skriv jeres gæt på det hemmelige ord.');
+    m.claimed.push(tid);
+    (g.claims ??= []).push({ team: tid, target, word: cleanWord });
+    return true;
+  }
+
+  launchRaket(ev, moleTeam, { head, text, word, pts, count, caught = false, catcher = '' }) {
+    const at = Date.now() + 300;
+    const moles = moleTeam?.members ?? [];
+    Object.assign(ev, {
+      stage: 'raket', at, due: at + ms(18000), until: 0, scr: null,
+      raket: { at, seed: rnd(1e9), word, pts, count, moles: people(moles), moleName: moleTeam ? this.name(moleTeam) : '?', caught, catcher },
+      afterRaket: { head, text, figs: moles, more: { party: true, moleReveal: true, caught, word, pts, count } },
+    });
+    return true;
+  }
+
+  judge() {
+    const g = this.g, m = g.mole, claims = (g.claims ?? []).splice(0);
+    if (!m || !claims.length) return this.done('ANKLAGEN', 'Anklagen er trukket tilbage.');
+    const mole = this.team(m.team), voters = g.teams.filter(t => t.id !== m.team).length, need = Math.floor(voters / 2) + 1;
+    const tally = {};
+    for (const c of claims) tally[c.target] = (tally[c.target] ?? 0) + 1;
+    const [topTarget, topCount] = Object.entries(tally).sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
+    if (m.solved) return this.done('FOR SENT', 'Muldvarpen er allerede fundet.');
+
+    // Flertallet skal være enige om det rigtige muldvarpehold!
+    if (topTarget === m.team && topCount >= need) {
+      m.solved = true;
+      const pool = m.n * VALUE.mole;
+      const rightClaims = claims.filter(c => c.target === m.team);
+      const winners = rightClaims.map(c => this.team(c.team)).filter(Boolean);
+      const share = winners.length ? Math.round(pool / winners.length) : 0;
+      for (const w of winners) this.add(w.id, share, 'Fangede muldvarpen');
+      const winNames = and(winners.map(w => this.name(w)));
+      const splitText = winners.length > 1 ? `${winNames} gættede rigtigt og deler de ${nf(pool)} point (${nf(share)} point hver)!` : `${winNames} gættede rigtigt og tager alle ${nf(pool)} point!`;
+      return this.launchRaket(g.ev, mole, {
+        head: 'AFSLØRET!',
+        text: `Flertallet (${topCount} af ${voters} hold) fangede ${mole ? this.name(mole) : 'muldvarpen'}! Ordet var "${m.word}" (${m.n}×). ${splitText}`,
+        word: m.word, pts: pool, count: m.n, caught: true, catcher: winNames,
+      });
+    }
+
+    // Flertallet ramte ikke rigtigt → muldvarpen fortsætter og beholder sine point (Dune-sandorm cutscene)!
+    const accusers = claims.map(c => this.team(c.team)).filter(Boolean);
+    const reason = topCount >= need
+      ? `Flertallet pegede på ${this.team(topTarget) ? this.name(this.team(topTarget)) : 'et andet hold'} – men det er FORKERT!`
+      : `Ingen enighed (${topCount} af ${need} nødvendige stemmer).`;
+    const wrongText = `${reason} Muldvarpen fortsætter og beholder sine point. Anklagerne bunder!`;
+    const at = Date.now() + 300;
+    Object.assign(g.ev, {
+      stage: 'sandorm', at, due: at + ms(16000), until: 0, scr: null,
+      sandorm: { at, seed: rnd(1e9), reason, accusers: people(accusers.flatMap(t => t.members)) },
+      afterSandorm: { head: 'MULDVARPEN SLAP FRI!', text: wrongText, figs: accusers.flatMap(t => t.members), more: { drink: true } },
+    });
+    return true;
+  }
+
+  moleExpose() { // værten afslører muldvarpen manuelt når som helst
+    const g = this.g, m = g.mole;
+    if (!m || m.solved || m.paid || !['ready', 'q', 'review'].includes(g.phase)) return false;
+    this.snap('Afslør muldvarpen');
+    m.paid = true;
+    const t = this.team(m.team), p = m.n * VALUE.mole;
+    if (t) this.add(t.id, p, 'Muldvarpen');
+    g.ev = { id: g.nextId++, card: 'mole', at: Date.now() };
+    return this.launchRaket(g.ev, t, { head: 'MULDVARPEN AFSLØRET!', text: `Det var ${t ? this.name(t) : '?'}. Det hemmelige ord var "${m.word}" – sagt ${m.n} gange for ${nf(p)} point!`, word: m.word, pts: p, count: m.n });
+  }
+
+  moleEnd() { // før vinderne; true, hvis der var noget at vise
+    const g = this.g, m = g.mole, go = (card, label) => { this.snap(label); return g.ev = { id: g.nextId++, card }; };
+    if (g.claims?.length) { this.judge(go('mole', 'Anklagen')); return true; }
+    if (!m || m.solved || m.paid) return false;
+    this.snap('Muldvarpens point'); m.paid = true; const t = this.team(m.team), p = m.n * VALUE.mole;
+    if (t) this.add(t.id, p, 'Muldvarpen');
+    g.ev = { id: g.nextId++, card: 'mole' };
+    return this.launchRaket(g.ev, t, { head: 'MULDVARPEN', text: `Det var holdet ${t ? this.name(t) : '?'}. Ordet var "${m.word}". De fik det sagt ${m.n} gange og får ${nf(p)} point.`, word: m.word, pts: p, count: m.n });
   }
 
   // ---------- fælles trin ----------
@@ -265,6 +381,8 @@ export class Cards {
     if (ev.stage === 'draw') this.rules(ev);
     else if (ev.stage === 'rules') this.begin(ev);
     else if (ev.stage === 'wheel') this.after(ev);
+    else if (ev.stage === 'raket') { const a = ev.afterRaket; ev.raket = null; this.done(a.head, a.text, a.figs, a.more); }
+    else if (ev.stage === 'sandorm') { const a = ev.afterSandorm; ev.sandorm = null; this.done(a.head, a.text, a.figs, a.more); }
     else if (ev.stage === 'vote') this.tally(ev);
     else if (ev.stage === 'voteres') { if (ev.res.length < 5) this.ask5(ev); else { const hit = ev.res.filter(r => r.win && r.votes.some(v => v.to === r.win.name && v.from.id !== r.win.id)), one = pick(hit); g.reveal = one ? [{ ...one, first: true, from: g.cur }] : []; /* kun ét af de fem spørgsmål bliver afsløret */ this.done('MOST LIKELY', 'Det var det. For nu.', ev.res.flatMap(r => (r.win ? [r.win] : [])).filter((p, i, a) => a.findIndex(q => q.id === p.id) === i)); } }
     else if (ev.stage === 'open') { const t = this.team(ev.box), v = ev.value; const d = v < 0 ? -this.lose(t.id, -v, 'Den sorte boks') : (this.add(t.id, v, 'Den sorte boks'), v); this.done(v > 0 ? 'JACKPOT' : 'AV!', `${this.name(t)} ${v > 0 ? 'får' : 'mister'} ${nf(Math.abs(d))} point.`, t.members, { party: v > 0, bang: v < 0 }); }
@@ -307,7 +425,11 @@ export class Cards {
     }
     if (ev.stage === 'bid') {
       const sum = Math.floor(Number(m.v)); if (tid === ev.team || !(sum >= VALUE.bid)) return; if (ev.best && sum <= ev.best.sum) return err(`Du skal byde over ${nf(ev.best.sum)}`); if (sum > this.points()[tid]) return err('Så mange point har I ikke');
-      ev.best = { team: tid, sum }; const left = Date.now() + ms(8000); if (ev.due < left) ev.due = ev.until = left; ev.scr.text = `${this.name(this.team(tid))} byder ${nf(sum)} point for ${this.find(ev.lot).m.name}.`; return true;
+      const bidder = this.team(tid);
+      ev.best = { team: tid, sum }; const left = Date.now() + ms(8000); if (ev.due < left) ev.due = ev.until = left;
+      ev.scr.text = `${this.name(bidder)} byder ${nf(sum)} point for ${this.find(ev.lot).m.name}.`;
+      ev.scr.bid = { n: (ev.scr.bid?.n ?? 0) + 1, sum, team: this.name(bidder), who: people(bidder.members), at: Date.now() };
+      return true;
     }
     const o = this.options(ev, tid, member); if (!o || !o.btns.some(b => b.v === m.v)) return;
     const v = m.v, me = this.team(tid), f = this.find(v), nm = this.name(me);
@@ -335,7 +457,7 @@ export class Cards {
     const g = this.g, ev = g.ev; if (who.host) v.deckLeft = g.deck?.length ?? 0; v.big = !!g.big; const song = g.order[g.cur];
     if (g.opt?.[song] && g.phase === 'q') { const o = g.opt[song], all = Object.values(g.answers[song] ?? {}), trend = !!trendSong(song); v.quiz = { ends: g.ends || 0, left: g.left || 0, len: ms(QUIZ), opts: o.map(i => this.room.option(song, i)), mine: g.answers[song]?.[who.team]?.i, ...(trend ? { trend: true } : {}), ...(g.open ? {} : { right: o.indexOf(0), count: o.map((_, i) => all.filter(a => a.i === i).length), pts: this.room.scores()[who.team]?.rows[song]?.pts ?? 0, ...(trend ? { ranks: o } : {}) }) }; }
     if (ev) {
-      const e = v.ev = { id: ev.id, card: ev.card, name: CARDS[ev.card]?.[0], text: CARDS[ev.card]?.[1], stage: ev.stage, at: ev.at, until: ev.until, n: ev.n, w: ev.stage === 'wheel' ? ev.w : undefined, scr: ev.scr, pause: ev.pause };
+      const e = v.ev = { id: ev.id, card: ev.card, name: CARDS[ev.card]?.[0], text: CARDS[ev.card]?.[1], stage: ev.stage, at: ev.at, until: ev.until, n: ev.n, w: ev.stage === 'wheel' ? ev.w : undefined, raket: ev.stage === 'raket' ? ev.raket : undefined, sandorm: ev.stage === 'sandorm' ? ev.sandorm : undefined, scr: ev.scr, pause: ev.pause };
       if (ev.stage === 'vote') e.count = [Object.keys(ev.votes).length, g.teams.flatMap(t => t.members).length];
       if (!who.host) {
         const me = this.team(who.team); e.ask = this.options(ev, who.team, who.member);
@@ -344,9 +466,19 @@ export class Cards {
         if (ev.card === 'del' && ev.ch?.[who.team] && ev.stage === 'pick') e.wait = 'I har valgt. Hold masken.';
       }
     }
-    if (who.host) { v.undo = g.undo?.length ? JSON.parse(g.undo.at(-1)).label : null; v.deck = g.phase === 'q' && !ev ? (g.deck ?? []).filter(k => this.can(k)).sort().map(k => [k, CARDS[k][0]]) : []; v.pending = !!(g.reveal?.length); }
-    else {
+    v.molePing = g.mole?.ping ?? null;
+    if (who.host) {
+      v.muld = !g.nomuld;
+      v.undo = g.undo?.length ? JSON.parse(g.undo.at(-1)).label : null;
+      v.deck = g.phase === 'q' && !ev ? (g.deck ?? []).filter(k => this.can(k)).sort().map(k => [k, CARDS[k][0]]) : [];
+      v.pending = !!(g.reveal?.length);
+      v.moleEnd = !!(g.mole && (g.claims?.length || !g.mole.solved && !g.mole.paid));
+      const mt = g.mole && this.team(g.mole.team), maj = this.moleMajority();
+      v.mole = g.mole ? { team: g.mole.team, teamName: mt ? this.name(mt) : '?', word: g.mole.word, n: g.mole.n, max: VALUE.moleMax, pts: g.mole.n * VALUE.mole, solved: g.mole.solved, paid: g.mole.paid, open: g.mole.open, votes: maj?.totalVotes ?? 0, voters: Math.max(0, g.teams.length - 1), need: Math.floor(Math.max(0, g.teams.length - 1) / 2) + 1 } : null;
+    } else {
       v.score = g.slots ? this.points()[who.team] ?? 0 : null;
+      if (g.mole && g.mole.team === who.team && !g.mole.solved && !g.mole.paid) v.mole = { word: g.mole.word, n: g.mole.n, max: VALUE.moleMax, pts: g.mole.n * VALUE.mole };
+      if (g.mole?.open && !g.mole.solved && !g.mole.paid && g.mole.team !== who.team && !g.mole.claimed.includes(who.team)) v.canAccuse = true;
       if (g.final) v.adj = (g.adj ?? []).filter(a => a.team === who.team).map(({ d, why }) => ({ d, why }));
     }
   }
