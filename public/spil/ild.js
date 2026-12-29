@@ -4,8 +4,8 @@ import { INK, PAPER, RED, SANS, FIELDS, tick, put, sheet, headline, ransom, grai
 import { P, O, cup, item, doll, room, facade, WX } from './stik.js';
 import { drawFrede, giantRocket, jetFlames } from './frede.js';
 
-export const ILD_END = 40; // ILD_MS i quiz/worker.js skal passe hertil
-const TALK = 2.8, ENTER = 6.0, LINE2 = 9.0, LIGHT = 12.0, BOOM = 15.0, LAUNCH = 17.4, SKY = 23.6, CELEBRATE = 29.8, PAGE = 35.0;
+export const ILD_END = 52; // ILD_MS i quiz/worker.js skal passe hertil
+const TALK = 3.8, ENTER = 8.4, LINE2 = 13.6, LIGHT = 19.2, BOOM = 23.6, LAUNCH = 27.2, SKY = 33.4, CELEBRATE = 39.8, PAGE = 45.2;
 const og = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' og ' + a.at(-1) : a[0];
 
 export function ildEvents() {

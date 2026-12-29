@@ -4,7 +4,7 @@ import { Cards } from './cards.js';
 
 const LIGE = 5000; // hold, der er højst ét hurtigt, rigtigt svar efter førerholdet, deler førstepladsen og får valget om bussen
 const FINALE_MS = 120_000;
-const BUS_MS = 27_000, BEGGE_MS = 37_000, ILD_MS = 40_000, VALG_MS = 30_000; // BUS_END i spil/bus.js, ILD_END i spil/ild.js, og den sidste er tid til at vælge efter det første valg
+const BUS_MS = 27_000, BEGGE_MS = 37_000, ILD_MS = 52_000, VALG_MS = 30_000; // BUS_END i spil/bus.js, ILD_END i spil/ild.js, og den sidste er tid til at vælge efter det første valg
 const og = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' og ' + a.at(-1) : a[0];
 const STIK_MS = 55_000; // længden af spil/stik.js med ét offer, plus et sekund pr. ekstra (højst fem)
 const KEEP_MS = 3 * 24 * 3600 * 1000;
