@@ -1,4 +1,4 @@
-<img src="logo.png?v=4" alt="Nytårstidende 2026" width="100%">
+<img src="logo.png?v=5" alt="Nytårstidende 2026" width="100%">
 
 ![Nytårstidende 2026](banner.png?v=7)
 
