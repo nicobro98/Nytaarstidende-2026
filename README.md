@@ -1,3 +1,5 @@
+![Nytårsquiz 2026](banner.png)
+
 # Nytårsquiz 2026
 
 En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en computer, og hvert hold svarer på en telefon. Sangen er et hint til en nyhed fra året. Undervejs dukker der overraskelseskort op, og aftenen slutter med en animeret finale.
