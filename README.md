@@ -23,7 +23,7 @@ Når de 4 trin er klar, kan du starte spillet på under 1 minut enten via en AI-
 
 Installér `nytaarsquiz` og skriv **"spil nytårsquiz"**. Det første agenten gør, er at **teste din Cloudflare-opsætning** og hjælpe dig med at oprette en gratis personlig Cloudflare-konto, hvis du ikke allerede har en. Spillet skal altid ligge på værtens egen personlige Cloudflare-konto - brug aldrig en fælles server eller en organisationskonto. Spillerne skal kun bruge linket eller QR-koden.
 
-Vælg din personlige konto, når agenten spørger. Agenten verificerer kontoen med en testkørsel og udgiver derefter spillet på din Worker `nytaarstidende-2026`, hvorefter Spotify og værtsiden åbner automatisk. Hvis kontoen eller adressen ikke kan bekræftes, stopper opstarten.
+Vælg din personlige konto, når agenten spørger. Agenten verificerer kontoen med en testkørsel, udgiver spillet på din Worker `nytaarstidende-2026`, og **åbner automatisk både Spotify og værtsiden (`/gamemaster`) i din browser**. Log ind på Spotify i den åbne fane for fulde sange. Hvis kontoen eller adressen ikke kan bekræftes, stopper opstarten.
 
 ### Claude Code
 
@@ -75,11 +75,11 @@ npx --yes wrangler login
 # 3. Test konto + Worker-konfiguration (dry-run)
 bash skills/play-nytaarsquiz/scripts/check-cloudflare.sh --account DIT_KONTO_ID
 
-# 4. Udgiv og start spillet
+# 4. Udgiv og start spillet (åbner automatisk Spotify + /gamemaster i browseren)
 bash skills/play-nytaarsquiz/scripts/launch.sh --account DIT_KONTO_ID
 ```
 
-Brug kun de links, som scriptet skriver efter udgivelsen. Klik på **Opret nyt spil** for at vise QR-koden.
+Scriptet åbner automatisk **Spotify** (log ind her for fulde sange) og **`/gamemaster`** i samme browser. Brug kun de links, som scriptet skriver efter udgivelsen, og klik på **Opret nyt spil** for at vise QR-koden.
 
 ## Vært og storskærm
 
@@ -91,7 +91,7 @@ Hver spiller scanner koden og vælger navn og figur. Klik på **Bland hold** for
 
 Musikken afspilles med Spotifys indlejrede afspiller på værtens skærm og bruger det Spotify-login, der er i værtens browser (spillernes telefoner skal ikke bruge Spotify). Er værten ikke logget ind, spiller den typisk kun 30 sekunders smagsprøver.
 
-Åbn [Spotify](https://accounts.spotify.com/login) i samme browser, log ind, og genindlæs `/gamemaster`. Prøv det inden festen, da nogle browsere blokerer login i indlejrede afspillere.
+**Spotify åbner automatisk i din browser ved hver opstart** via `launch.sh` (både ved AI-agent og manuel start i terminal). Sørg blot for at være logget ind på [Spotify](https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F) i samme browser som `/gamemaster`, og genindlæs `/gamemaster`, hvis du lige har logget ind. Prøv det inden festen, da nogle browsere blokerer login i indlejrede afspillere.
 
 ## Lav din egen quiz
 

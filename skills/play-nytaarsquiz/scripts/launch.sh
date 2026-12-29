@@ -70,7 +70,9 @@ for delay in 0 2 4 8; do
 done
 
 if [[ "${OPEN_SPOTIFY}" -eq 1 ]]; then
-  open_url "https://accounts.spotify.com/login"
+  echo "Åbner Spotify i browseren (log ind for fulde sange) ..."
+  open_url "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+  sleep 1
 fi
 
 open_url "${GM_URL}"
