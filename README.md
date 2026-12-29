@@ -83,9 +83,31 @@ Scriptet åbner automatisk **Spotify** (log ind her for fulde sange) og **`/game
 
 ## Vært og storskærm
 
-Vælg **Kun mig** og klik på **Åbn storskærm**. Flyt det nye vindue til projektoren og vælg **Fuldskærm**. Behold værtsvinduet åbent. Det styrer musikken og viser facit, point og næste sang. Storskærmen viser QR-koden og følger spillet uden at afspille lyd.
+Når du trykker **Opret nyt spil**, åbner Gamemaster og Storskærm automatisk side om side i hver sin halve skærm. Flyt eventuelt Storskærm-vinduet over på tv/projektor og klik på **Fuldskærm**. Behold værtsvinduet åbent - det styrer musikken og viser facit, point og næste sang, mens storskærmen viser QR-koden og følger spillet uden at afspille lyd.
 
-Hver spiller scanner koden og vælger navn og figur. Klik på **Bland hold** for at trække lod om hold på to eller tre. Du kan blande igen. Starter du direkte, blander spillet automatisk. Holdets første svar tæller, og alle stemmer hver for sig i Most Likely.
+Hver spiller scanner QR-koden og vælger navn og figur. Når du trykker **Start spillet**, blandes alle automatisk i hold på 2 eller 3 med en synkroniseret ryste-animation på både storskærmen og spillernes telefoner. Den første fra holdet, der trykker, giver holdets stemme, og alle stemmer hver for sig i Most Likely.
+
+## Test spillet med bots (live-simulering)
+
+Vil du prøve hele spillet igennem inden nytårsaften, kan du køre en **live-simulering**, der åbner alle skærme på én gang i Chrome:
+
+- **Gamemaster** og **Storskærm** øverst
+- **4 bot-spillere** (Anna, Simon, Freja og Malthe) i hvert sit telefonvindue nederst
+- **Din egen telefon:** Scan QR-koden på storskærmen (eller åbn linket, scriptet udskriver) for at spille med live sammen med bottene!
+
+**Med AI-agent:** Skriv blot *"Kør en live-simulering af spillet med bots i Chrome, så jeg kan spille med fra min egen telefon"*.
+
+**Manuelt i terminalen** (mod din udgivne Cloudflare-adresse eller lokalt mod `http://localhost:8787`):
+
+```sh
+# Mod din egen udgivne Cloudflare Worker (så du kan tilmelde dig fra din telefon):
+npx --yes -p playwright-core node scripts/simulate.mjs https://nytaarstidende-2026.DIT-SUBDOMAENE.workers.dev
+
+# Eller lokalt på din computer (hvis `npx wrangler dev` kører på port 8787):
+npx --yes -p playwright-core node scripts/simulate.mjs
+```
+
+Når du tilmelder dig fra din egen telefon som 5. spiller og trykker **Start spillet**, kan du teste hele forløbet i ro og mag - Spotify-opvarmning med *Opus*, automatisk holdblanding, intro-kort, spørgsmål, overraskelseskort (inkl. Menneskerov mellem 3- og 2-personers hold), Muldvarpen og finalen.
 
 ## Musik og Spotify
 
