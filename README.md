@@ -50,7 +50,7 @@ copilot plugin marketplace add nicobro98/Nytaarstidende-2026
 copilot plugin install nytaarsquiz@Nytaarstidende-2026
 ```
 
-### Manuel start (uden AI-agent)
+### Manuel start i terminal
 
 Start altid med at teste din Cloudflare-opsætning. Har du ikke en Cloudflare-konto endnu, kan du oprette en gratis på [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) og aktivere dit gratis `workers.dev`-subdomæne under **Workers & Pages**.
 
