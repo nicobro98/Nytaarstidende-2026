@@ -1,6 +1,6 @@
-<img src="logo.png" alt="Nytårstidende" width="100%">
+<img src="logo.png" alt="Nytårstidende 2026" width="100%">
 
-![Nytårsquiz 2026](banner.png)
+![Nytårstidende 2026](banner.png)
 
 En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en computer, og hvert hold svarer på en telefon. Sangen er et hint til en nyhed fra året. Undervejs vender overraskelseskort og hemmelige muldvarper spillet, og aftenen slutter med en animeret finale.
 
@@ -17,20 +17,20 @@ Installér `nytaarsquiz` i din foretrukne AI-agent. Derefter skal du bare skrive
 ### Claude Code
 
 ```sh
-/plugin marketplace add nicobro98/nytaars-quizahoot-2026
-/plugin install nytaarsquiz@nytaars-quizahoot-2026
+/plugin marketplace add nicobro98/Nytaarstidende-2026
+/plugin install nytaarsquiz@Nytaarstidende-2026
 ```
 
 ### Antigravity
 
 ```sh
-agy plugin install https://github.com/nicobro98/nytaars-quizahoot-2026
+agy plugin install https://github.com/nicobro98/Nytaarstidende-2026
 ```
 
 ### Gemini CLI
 
 ```sh
-gemini extensions install https://github.com/nicobro98/nytaars-quizahoot-2026
+gemini extensions install https://github.com/nicobro98/Nytaarstidende-2026
 ```
 
 Opdatér senere med `gemini extensions update nytaarsquiz`.
@@ -38,14 +38,14 @@ Opdatér senere med `gemini extensions update nytaarsquiz`.
 ### Codex CLI / Codex App (ChatGPT)
 
 ```sh
-npx skills add nicobro98/nytaars-quizahoot-2026
+npx skills add nicobro98/Nytaarstidende-2026
 ```
 
 ### GitHub Copilot CLI
 
 ```sh
-copilot plugin marketplace add nicobro98/nytaars-quizahoot-2026
-copilot plugin install nytaarsquiz@nytaars-quizahoot-2026
+copilot plugin marketplace add nicobro98/Nytaarstidende-2026
+copilot plugin install nytaarsquiz@Nytaarstidende-2026
 ```
 
 ### Manuel start (uden AI-agent)

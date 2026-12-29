@@ -4,8 +4,8 @@ set -euo pipefail
 BASE_URL="${NYTAARSQUIZ_URL:-https://new-year-quiz.nicolaibrogaardj.workers.dev}"
 GM_URL="${BASE_URL}/gamemaster"
 PLAY_URL="${BASE_URL}/nytår"
-REPO_URL="https://github.com/nicobro98/nytaars-quizahoot-2026.git"
-CACHE_DIR="${HOME}/.cache/nytaars-quizahoot-2026"
+REPO_URL="https://github.com/nicobro98/Nytaarstidende-2026.git"
+CACHE_DIR="${HOME}/.cache/Nytaarstidende-2026"
 
 FORCE_DEPLOY=0
 OPEN_SPOTIFY=1
