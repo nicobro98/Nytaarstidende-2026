@@ -114,9 +114,10 @@ document.addEventListener('click', e => {
   if (d === 'play' && spot) {
     if (spot === spotify) {
       if (!spotReady) { wantPlay = true; waiting = true; watchProgress(10000); label(); }
-      else if (isPlaying) pauseSpot();
+      else if (isPlaying) { manualPause = true; pauseSpot(); }
       else {
         // Send direkte fra klikket, så browseren registrerer brugerens handling.
+        manualPause = false;
         wantPlay = false;
         playSpotify();
       }
@@ -181,7 +182,13 @@ for (const e of ['playing', 'pause', 'ended']) tape.addEventListener(e, () => { 
 const OPUS_SONG = '3v2oAQomhOcYCPPHafS3KV'; // Eric Prydz – Opus (lobby + opstart indtil 1. sang)
 const WINNER_SONG = '4kLLWz7srcuLKA7Et40PQR'; // Black Eyed Peas – I Gotta Feeling
 const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && playing === WINNER_SONG);
-let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false;
+let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false, lobbyHeads = 0, manualPause = false;
+function autoPlayOpus() {
+  if (s?.phase !== 'lobby' || playing !== OPUS_SONG || manualPause || isPlaying || waiting || !spot || spot !== spotify) return;
+  if (spotReady) { wantPlay = false; playSpotify(); }
+  else wantPlay = true;
+}
+addEventListener('pointerdown', () => { if (s?.phase === 'lobby' && stalled && !manualPause) autoPlayOpus(); }, { passive: true });
 function resetProgress() {
   clearTimeout(progressTimer);
   lastPosition = -1;
@@ -385,6 +392,8 @@ function paint() {
   if (s.phase !== 'ready') closeShow();
   if (s.phase === 'lobby') {
     playing = OPUS_SONG; embed();
+    const heads = s.teams.reduce((a, t) => a + t.members.length, 0);
+    if (heads > lobbyHeads) { lobbyHeads = heads; autoPlayOpus(); }
     const cats = [...new Set(s.songs.map(x => x.cat))], on = s.songs.length - s.off.length;
     const spotBox = spotifyVerified
       ? `<div style="background:#7fe0b0;border:3px solid #141414;padding:10px 14px;margin:12px 0"><b>Spotify er klar!</b> <i>Eric Prydz – Opus</i> spiller i fuld længde og fortsætter, indtil første sang i quizzen starter.</div>`
@@ -400,6 +409,7 @@ function paint() {
     document.querySelectorAll('#app details').forEach((d, i) => { d.open = !!openCats[i]; });
     return;
   }
+  lobbyHeads = 0; manualPause = false;
   if (s.phase === 'ready') {
     playing = OPUS_SONG; embed();
     const mixing = s.mixAt && net.now() < s.mixAt + MIX_END * 1000;
