@@ -12,8 +12,24 @@ En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en c
 
 Quizzen kører på Cloudflare Workers med et Durable Object pr. spil. Du skal bruge Node.js.
 
+### Hurtigste måde til fest (online på alle telefoner)
+
+1. Deploy spillet på din Cloudflare-konto (kræver kun én kommando):
+   ```sh
+   npx wrangler deploy
+   ```
+2. Åbn [Spotify](https://accounts.spotify.com/login) i browseren og log ind (så hele sange afspilles i stedet for 30 sekunders smagsprøver).
+3. Åbn `/gamemaster` i samme browser og tryk **Opret nyt spil**.
+4. Alle hold scanner QR-koden eller går ind på `/nytår` på deres telefoner.
+
+### Automatisk start med AI-agent
+
+Hvis du bruger en AI-agent (f.eks. Antigravity), kan du blot bede den om at *"spil nytårsquiz"* eller *"play game"*. Agenten tjekker automatisk om spillet er online (og deployer med `npx wrangler deploy` hvis ikke) og åbner både [Spotify](https://accounts.spotify.com/login) og `/gamemaster` i din browser.
+
+### Kør lokalt på din egen computer
+
 ```sh
-npx wrangler dev      # kør den på din egen computer
+npx wrangler dev      # kør den lokalt
 npx wrangler deploy   # læg den på din egen Cloudflare-konto
 ```
 
