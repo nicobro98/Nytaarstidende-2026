@@ -14,8 +14,7 @@
 #full {position:fixed;bottom:18px;right:18px;z-index:10;opacity:0;transition:opacity .2s}
 #full:focus, #full:hover, body.active #full {opacity:1}
 :fullscreen #full,.quiz-intro footer button {display:none}
-#message {position:fixed;inset:0;z-index:6;background:var(--field) var(--newsprint) repeat;animation:paperDrift 22s linear infinite;place-content:center;text-align:center;font:400 6vw var(--serif);padding:5vw;overflow:hidden}
-#message::before {content:"";position:absolute;inset:35% -10% -10%;background:radial-gradient(var(--ink) 34%, transparent 37%) 0 0/14px 14px;opacity:.13;-webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000);pointer-events:none}
+#message {position:fixed;inset:0;z-index:6;background:var(--field);place-content:center;text-align:center;font:400 6vw var(--serif);padding:5vw}
 </style>
 <script type="module">
 import { scene } from './scene.js';

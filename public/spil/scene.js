@@ -1,6 +1,6 @@
 // Storskærmen mellem kortene: lobbyen, sangene og ventetiden som levende avisklip
 import { stage, burst, hash, clamp, lerp, prog, outBack, outCubic, inOut, TAU, calm } from './fx.js';
-import { sheet, turn, ransom, headline, bits, grain, misprint, folk, put, cutout, year, tick, amp, fonts, newsTile, INK, PAPER, RED, SANS, GOTH, SERIF, FIELDS, MAST } from './paper.js';
+import { sheet, turn, ransom, headline, bits, grain, misprint, folk, put, cutout, year, tick, amp, fonts, INK, PAPER, RED, SANS, GOTH, SERIF, FIELDS, MAST } from './paper.js';
 import { qr } from './qr.js';
 
 const HUES = ['#ff6b5e', '#6cc4ff', '#ffd21f', '#8fd860'];
@@ -46,9 +46,8 @@ export function scene(canvas, get, tap) { // get(): se storskærmen i gamemaster
     turn(c, W, H, old, col, calm ? 1 : prog(d, 0, 0.75), t, seed);
     if (s.phase === 'lobby' || s.phase === 'review') { c.save(); c.globalAlpha = 0.9; bits(c, t * 0.55, W, H, 34); c.restore(); }
 
-    // avishovedet (med diskret avispapir-tekstur)
-    const top = Math.max(46, H * 0.075); c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); for (let i = 24; i >= 0; i--) c.lineTo(i / 24 * W, top + (hash(i * 3) - 0.5) * 9); c.closePath(); c.fillStyle = PAPER; c.fill();
-    c.clip(); const nt = newsTile(); c.globalAlpha = 0.13; for (let tx = 0; tx < W; tx += nt.width) c.drawImage(nt, tx, 0); c.restore();
+    // avishovedet
+    const top = Math.max(46, H * 0.075); c.fillStyle = PAPER; c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); for (let i = 24; i >= 0; i--) c.lineTo(i / 24 * W, top + (hash(i * 3) - 0.5) * 9); c.fill();
     c.fillStyle = INK; c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `700 ${top * 0.66}px ${GOTH}`; c.fillText(MAST, mid, top * 0.5); c.font = `800 ${top * 0.32}px ${SANS}`;
     c.textAlign = 'left'; c.fillText(s.phase === 'q' ? `Sang ${s.n} af ${s.total}` : 'Årgang 2026', 24, top * 0.5); c.textAlign = 'right'; if (s.phase !== 'lobby') c.fillText(`Kode ${s.code}`, W - 24, top * 0.5);
 
@@ -82,7 +81,7 @@ export function scene(canvas, get, tap) { // get(): se storskærmen i gamemaster
       headline(c, 'Spilkode', left, y - body * 0.32, body * 0.095, { max, bg: INK, fg: PAPER, rot: -0.02, scale: outBack(prog(d, 0.3, 0.7)) });
       ransom(c, s.code, left, y + body * 0.03, body * 0.42, d - 0.5, { max, seed: 5 });
       headline(c, heads ? s.waiting ? `${heads} tilmeldt` : `${s.teams.length} hold er klar` : 'Venter på spillere', left, y + body * 0.36, body * 0.1, { max, rot: 0.012, scale: outBack(prog(d, 1.1, 1.5)) });
-      if (grid) { c.save(); c.translate(W - q / 2 - W * 0.06, y); c.rotate(0.035 + Math.sin(tick(t, 3)) * 0.006); const z = outBack(prog(d, 0.8, 1.3)); c.scale(z, z); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-q / 2 + 9, -q / 2 + 11, q, q * 1.14); c.fillStyle = PAPER; c.fillRect(-q / 2, -q / 2, q, q * 1.14); c.save(); c.beginPath(); c.rect(-q / 2, -q / 2, q, q * 1.14); c.clip(); c.globalAlpha = 0.16; c.drawImage(nt, -q / 2, -q / 2); c.restore(); const margin = 4, p = q / (grid.length + 2 * margin), qrPad = p * (margin - 1.5); c.fillStyle = '#fff'; c.fillRect(-q / 2 + qrPad, -q / 2 + qrPad, q - qrPad * 2, q - qrPad * 2); c.fillStyle = INK; grid.forEach((row, i) => row.forEach((on, j) => { if (on) c.fillRect(-q / 2 + (j + margin) * p, -q / 2 + (i + margin) * p, p + 0.4, p + 0.4); })); c.font = `900 ${q * 0.075}px ${SANS}`; c.textAlign = 'center'; c.fillText('Scan og vær med', 0, q * 0.55); c.restore(); }
+      if (grid) { c.save(); c.translate(W - q / 2 - W * 0.06, y); c.rotate(0.035 + Math.sin(tick(t, 3)) * 0.006); const z = outBack(prog(d, 0.8, 1.3)); c.scale(z, z); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-q / 2 + 9, -q / 2 + 11, q, q * 1.14); c.fillStyle = '#fff'; c.fillRect(-q / 2, -q / 2, q, q * 1.14); const margin = 4, p = q / (grid.length + 2 * margin); c.fillStyle = INK; grid.forEach((row, i) => row.forEach((on, j) => { if (on) c.fillRect(-q / 2 + (j + margin) * p, -q / 2 + (i + margin) * p, p + 0.4, p + 0.4); })); c.font = `900 ${q * 0.075}px ${SANS}`; c.textAlign = 'center'; c.fillText('Scan og vær med', 0, q * 0.55); c.restore(); }
     } else if (s.quiz) { // overskrift, fire svar og nedtælling. Sang og nyhed først ved afsløringen
       const z = s.quiz, over = z.right !== undefined, y0 = top + body * 0.268, big = Math.min(body * 0.118, 80 * u0), left = clamp(z.ends ? z.ends - s.now : z.left, 0, z.len), sec = Math.ceil(left / 1000);
       if (over && !shownAt) shownAt = t; if (!over) shownAt = 0; const e = shownAt ? t - shownAt : 0, pop = over ? outBack(prog(e, 0.5, 0.8)) : outBack(prog(d, 0.45, 0.75)), hx = W * 0.335, hm = W * 0.56, say = over ? s.news : s.ask;
