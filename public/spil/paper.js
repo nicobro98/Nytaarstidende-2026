@@ -259,3 +259,33 @@ export const year = (res = 2) => cutout('aar', 420, 170, 210, 85, res, c => {
     c.fillStyle = fg; c.font = `${w} 124px ${font}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const m = c.measureText(n); c.fillText(n, 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); c.restore();
   });
 }, 6);
+
+// Cached avispapir-tekstur (spalter, skillelinjer og let papirfiber) til holdkort, rystestjerne og avishoved
+const NEWS_COPY = 'Holdene blev trukket ved årets store nytårslodtrækning. Kilder tæt på sofaen melder om højt humør og kampgejst. Eksperter kalder sammensætningen historisk og forudser hård dyst om de første 5.000 point. Værten afviser rygter om snyd og lover flere overraskelser i løbet af aftenen. '.repeat(6);
+export function newsTile() {
+  return memo('newsTile', () => {
+    const k = canvas(520, 400), x = k.getContext('2d');
+    for (let i = 0; i < 650; i++) {
+      const px = hash(i * 13.1) * k.width, py = hash(i * 29.7) * k.height;
+      x.fillStyle = i % 2 ? 'rgba(19,19,19,.045)' : 'rgba(110,95,70,.05)';
+      x.fillRect(px, py, 1 + hash(i * 7) * 3, 1 + hash(i * 11) * 2);
+    }
+    const cols = 3, pad = 16, gap = 16, cw = (k.width - pad * 2 - gap * (cols - 1)) / cols;
+    const words = NEWS_COPY.split(' '); let wi = 0;
+    x.fillStyle = INK; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    for (let col = 0; col < cols; col++) {
+      const cx0 = pad + col * (cw + gap);
+      if (col > 0) { x.fillStyle = 'rgba(19,19,19,.28)'; x.fillRect(cx0 - gap / 2, 12, 1, k.height - 24); }
+      x.fillStyle = INK; x.font = `700 13px ${SERIF}`;
+      x.fillText(col === 0 ? 'NYTÅRSUDGAVEN 2026' : col === 1 ? 'LODTRÆKNINGEN' : 'SENESTE NYT', cx0, 24, cw);
+      x.fillRect(cx0, 29, cw, 1.5);
+      x.font = `400 10.5px ${SERIF}`;
+      for (let yy = 44; yy < k.height - 10; yy += 13.5) {
+        let row = '';
+        while (x.measureText(row + words[wi % words.length] + ' ').width < cw) row += words[wi++ % words.length] + ' ';
+        x.fillText(row, cx0, yy);
+      }
+    }
+    return k;
+  });
+}

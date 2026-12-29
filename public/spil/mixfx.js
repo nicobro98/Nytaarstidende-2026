@@ -1,7 +1,7 @@
 // Holdblanding: alle figurer rystes sammen i en vild bunke i midten og splittes ud i deres nye hold.
 // Samme funktion af tiden på storskærm, gamemaster og hver enkelt deltagers telefon.
 import { TAU, clamp, lerp, prog, hash, outCubic, inCubic, outBack, stage, burst, calm } from './fx.js';
-import { sheet, turn, grain, misprint, bits, headline, folk, put, memo, INK, PAPER, RED, FIELDS, SERIF, SANS, tick } from './paper.js';
+import { sheet, turn, grain, misprint, bits, headline, folk, put, newsTile, INK, PAPER, RED, FIELDS, SERIF, SANS, tick } from './paper.js';
 
 export const MIX_END = 7;
 
@@ -84,49 +84,6 @@ function layoutCards(W, H, teams, myTeamId) {
     const rowW = inRow * cellW + (inRow - 1) * gap;
     const startX = (W - rowW) / 2;
     return { x: startX + col * (cellW + gap), y: topY + r * (cellH + gap), w: cellW, h: cellH, hero: ti === myIdx };
-  });
-}
-
-// Cached avispapir-tekstur til baggrunden i holdkortene (spalter, skillelinjer og let raster)
-const NEWS_COPY = 'Holdene blev trukket ved årets store nytårslodtrækning. Kilder tæt på sofaen melder om højt humør og kampgejst. Eksperter kalder sammensætningen historisk og forudser hård dyst om de første 5.000 point. Værten afviser rygter om snyd og lover flere overraskelser i løbet af aftenen. '.repeat(6);
-function newsTile() {
-  return memo('mixNewsTile', () => {
-    const k = document.createElement('canvas');
-    k.width = 520; k.height = 400;
-    const x = k.getContext('2d');
-    // Let aviskorn og vandrette papirfibre
-    for (let i = 0; i < 650; i++) {
-      const px = hash(i * 13.1) * k.width, py = hash(i * 29.7) * k.height;
-      x.fillStyle = i % 2 ? 'rgba(19,19,19,.045)' : 'rgba(110,95,70,.05)';
-      x.fillRect(px, py, 1 + hash(i * 7) * 3, 1 + hash(i * 11) * 2);
-    }
-    // 3 klassiske avisspalter med tynde lodrette streger
-    const cols = 3, pad = 16, gap = 16, cw = (k.width - pad * 2 - gap * (cols - 1)) / cols;
-    const words = NEWS_COPY.split(' ');
-    let wi = 0;
-    x.fillStyle = INK;
-    x.textAlign = 'left';
-    x.textBaseline = 'alphabetic';
-    for (let col = 0; col < cols; col++) {
-      const cx0 = pad + col * (cw + gap);
-      if (col > 0) {
-        x.fillStyle = 'rgba(19,19,19,.28)';
-        x.fillRect(cx0 - gap / 2, 12, 1, k.height - 24);
-      }
-      // Mini-rubrik i hver spalte
-      x.fillStyle = INK;
-      x.font = `700 13px ${SERIF}`;
-      x.fillText(col === 0 ? 'NYTÅRSUDGAVEN 2026' : col === 1 ? 'LODTRÆKNINGEN' : 'SENESTE NYT', cx0, 24, cw);
-      x.fillRect(cx0, 29, cw, 1.5);
-      // Brødtekst i spalten
-      x.font = `400 10.5px ${SERIF}`;
-      for (let yy = 44; yy < k.height - 10; yy += 13.5) {
-        let row = '';
-        while (x.measureText(row + words[wi % words.length] + ' ').width < cw) row += words[wi++ % words.length] + ' ';
-        x.fillText(row, cx0, yy);
-      }
-    }
-    return k;
   });
 }
 
