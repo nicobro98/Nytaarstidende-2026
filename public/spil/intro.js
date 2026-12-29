@@ -175,7 +175,7 @@ export function intro(s, now) {
   if (!s.introAt || lastStart === s.introAt) return;
   lastStart = s.introAt;
   const pages = [
-    [9500, 'time', '30 sekunder', 'Læs spørgsmålet, lyt til sangen, og tal sammen. I har 30 sekunder. Det første svar fra holdets telefoner tæller.'],
+    [9500, 'time', '30 sekunder', 'Læs spørgsmålet, lyt til sangen, og tal sammen. I har 30 sekunder. Den første fra holdet, der trykker, giver holdets stemme.'],
     [12500, 'speed', '5.000 point', 'Svar rigtigt først, og få 5.000 point. Jo længere I venter, jo færre point får I.'],
   ];
   if (s.cardsOn) pages.push([9000, 'cards', 'Pas på kortene!', 'Undervejs kan I vinde point, miste dem eller stjæle dem fra andre hold.']);
