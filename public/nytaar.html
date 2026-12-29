@@ -26,6 +26,7 @@ import { draw as cardDraw } from '/spil/kort.js';
 import { mount, unmount } from '/spil/ev.js';
 import { raket } from '/spil/raket.js';
 import { sandorm } from '/spil/sandorm.js';
+import { mixAnim, MIX_END } from '/spil/mixfx.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), show = $('#show'), warn = $('#warn');
 const store = { get: () => { try { return JSON.parse(localStorage.quiz || 'null'); } catch { return null; } }, set: v => { try { v ? localStorage.quiz = JSON.stringify(v) : localStorage.removeItem('quiz'); } catch {} } };
@@ -119,10 +120,13 @@ function render() {
       else { closeShow(); ending(); }
     }
     return;
+  }
+  if (s.phase === 'ready' && s.mixAt && net.now() < s.mixAt + MIX_END * 1000) {
+    openShow('mix' + s.mixAt, c => mixAnim(c, { at: s.mixAt, teams: s.teams, myTeamId: s.me.id }, net.now, () => setTimeout(render)));
   } else closeShow();
   if (s.phase === 'lobby') {
     const waiting = s.individual && !s.mixed;
-    return draw('lobby' + waiting + s.me.name, `${head}${field(waiting ? 'Du er med!' : 'Dit hold', '#7fe0b0')}<div class="in"><h1>${esc(s.me.name.replaceAll(' + ', ' & '))}</h1><p>${waiting ? 'Vent på, at værten blander holdene.' : 'Find hinanden! Tal sammen, før I svarer. Det første svar fra holdet tæller.'}</p><canvas class="cast" style="height:300px"></canvas></div>`, () => dance(waiting ? 'all' : 'cheer'));
+    return draw('lobby' + waiting + s.me.name, `${head}${field(waiting ? 'Du er med!' : 'Dit hold', '#7fe0b0')}<div class="in"><h1>${esc(s.me.name.replaceAll(' + ', ' & '))}</h1><p>${waiting ? 'Vent på, at værten starter spillet — holdene blandes automatisk!' : 'Find hinanden! Tal sammen, før I svarer. Det første svar fra holdet tæller.'}</p><canvas class="cast" style="height:300px"></canvas></div>`, () => dance(waiting ? 'all' : 'cheer'));
   }
   if (s.phase === 'ready') return draw('ready' + (s.mole ? s.mole.word : ''), `${head}${field(s.mole ? 'Hemmelig opgave' : 'Gør jer klar', s.mole ? '#ffd21f' : '#7fe0b0')}<div class="in"><h1>${esc(s.me.name)}</h1>${s.mole ? `<p><b>I er aftenens MULDVARP!</b> Hold telefonen for jer selv.</p><p>Flet ordet <b style="background:#ffd21f;padding:2px 8px">${esc(s.mole.word)}</b> naturligt ind i samtalen i løbet af aftenen. Hver gang giver <b>+250 point</b> til jeres hemmelige pulje.</p><p>Tryk på den gule <b>+250 (ord sagt)</b>-knap her på telefonen (eller lad værten give jer point), hver gang I siger ordet.</p>` : '<p>Det første svar fra holdet tæller.</p>'}<canvas class="cast"></canvas></div>`, () => dance('cheer'));
   if (s.phase === 'review') return draw('review', `${head}${field('Slut!', '#ff8a1f')}<div class="in"><h1>Der er ikke flere sange</h1><p>Svarene bliver gennemgået. Hold øje med skærmen, for vinderen bliver afsløret her.</p><canvas class="cast"></canvas></div>`, () => dance());

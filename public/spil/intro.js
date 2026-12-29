@@ -165,14 +165,20 @@ function deal(box, page, index, elapsed) {
 }
 
 // Samme ur på storskærmen og telefonerne, også efter genindlæsning.
-let lastStart, dialog, timer;
+let lastStart, dialog, timer, waitTimer;
 
 export function intro(s, now) {
+  clearTimeout(waitTimer);
   if (s.phase !== 'ready' || s.skipIntro) {
     dialog?.close();
     return;
   }
   if (!s.introAt || lastStart === s.introAt) return;
+  const wait = s.introAt - now();
+  if (wait > 50) {
+    waitTimer = setTimeout(() => intro(s, now), wait);
+    return;
+  }
   lastStart = s.introAt;
   const pages = [
     [9500, 'time', '30 sekunder', 'Læs spørgsmålet, lyt til sangen, og tal sammen. I har 30 sekunder. Den første fra holdet, der trykker, giver holdets stemme.'],

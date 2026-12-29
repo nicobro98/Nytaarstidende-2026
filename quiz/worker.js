@@ -125,6 +125,7 @@ export class QuizRoom extends DurableObject {
     v.mixed = !!g.mixed;
     if (who.member) v.member = who.member;
     if (g.phase === 'ready') {
+      v.mixAt = g.mixAt || 0;
       v.introAt = g.introAt;
       v.trends = g.order.some(id => byId.get(id)?.trend);
       v.cardsOn = !g.nokort;
@@ -390,9 +391,12 @@ export class QuizRoom extends DurableObject {
         if (!g.order.length) return err('Vælg mindst én sang');
         if (g.phones) {
           if (g.teams.flatMap(t => t.members).length < 2) return err('Der skal være mindst to spillere.');
-          if (!g.mixed || g.teams.some(t => ![2, 3].includes(t.members.length))) this.mix();
+          this.mix();
+          g.mixAt = Date.now();
+        } else {
+          g.mixAt = 0;
         }
-        this.cards.start(); g.introAt = Date.now(); g.phase = 'ready'; return true;
+        this.cards.start(); g.introAt = g.mixAt ? g.mixAt + 7000 : Date.now(); g.phase = 'ready'; return true;
       case 'opts': if (typeof m.big === 'boolean') g.big = m.big;
         if (g.phase === 'lobby') { if (typeof m.kort === 'boolean') g.nokort = !m.kort; if (typeof m.muld === 'boolean') g.nomuld = !m.muld; if (typeof m.stik === 'boolean') g.stik = m.stik; } return true;
       case 'mole': return this.cards.moleTap(true, 1);

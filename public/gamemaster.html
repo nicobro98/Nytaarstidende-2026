@@ -35,6 +35,7 @@ import { scene } from '/spil/scene.js';
 import { moleFx } from '/spil/molefx.js';
 import { raket, raketEvents } from '/spil/raket.js';
 import { sandorm, sandormEvents } from '/spil/sandorm.js';
+import { mixAnim, mixEvents, MIX_END } from '/spil/mixfx.js';
 const icons = t => (t?.members ?? []).map(m => ico(m.char)).join('');
 
 const $ = s => document.querySelector(s), show = $('#show');
@@ -72,7 +73,7 @@ function publish() {
   const view = look();
   if (s.open) { delete view.news; delete view.song; }
   channel.postMessage({ ...view, ev: s.ev, final: s.final, results: closed === s.final?.at,
-    introAt: s.introAt, cardsOn: s.cardsOn, moleOn: s.moleOn, trends: s.trends, stikOn: s.stikOn,
+    mixAt: s.mixAt, introAt: s.introAt, cardsOn: s.cardsOn, moleOn: s.moleOn, trends: s.trends, stikOn: s.stikOn,
     teamPlay: s.teamPlay, multipleTeams: s.multipleTeams, skipIntro: skipped, molePing: s.molePing });
 }
 setInterval(publish, 1000);
@@ -381,7 +382,7 @@ function paint() {
     playing = s.final.stage === 'done' ? WINNER_SONG : null; embed();
     return results();
   }
-  closeShow();
+  if (s.phase !== 'ready') closeShow();
   if (s.phase === 'lobby') {
     playing = OPUS_SONG; embed();
     const cats = [...new Set(s.songs.map(x => x.cat))], on = s.songs.length - s.off.length;
@@ -399,7 +400,19 @@ function paint() {
     document.querySelectorAll('#app details').forEach((d, i) => { d.open = !!openCats[i]; });
     return;
   }
-  if (s.phase === 'ready') { playing = OPUS_SONG; embed(); set('#top', `<div class="field">${letters('Gør jer klar')}</div><p class="big">${s.muld ? 'Kig på jeres telefon, og hold den for jer selv.' : 'Første sang er på vej.'}</p>${btn('Første sang', { t: 'next' }, 'main big')}`); set('#app', ''); return; }
+  if (s.phase === 'ready') {
+    playing = OPUS_SONG; embed();
+    const mixing = s.mixAt && net.now() < s.mixAt + MIX_END * 1000;
+    if (mixing) {
+      set('#bar', '');
+      openShow('mix' + s.mixAt, c => mixAnim(c, { at: s.mixAt, teams: s.teams }, net.now, () => setTimeout(render)), mixEvents(), s.mixAt);
+    } else {
+      closeShow();
+    }
+    set('#top', `<div class="field">${letters('Gør jer klar')}</div><p class="big">${s.muld ? 'Kig på jeres telefon, og hold den for jer selv.' : 'Første sang er på vej.'}</p>${btn('Første sang', { t: 'next' }, 'main big')}`);
+    set('#app', '');
+    return;
+  }
   const table = id => {
     const a = Object.entries(s.answers[id] || {}).sort((x, y) => x[1].ts - y[1].ts), t0 = a[0]?.[1].ts;
     if (!a.length) return '<p class="muted">Ingen svar.</p>';
@@ -432,7 +445,7 @@ function results() {
 }
 
 const screenBox = () => `<fieldset class="room"><legend>Hvem kan se denne skærm?</legend><label class="line"><input type="radio" name="room" value="big" ${s.big ? 'checked' : ''}> <b>Vis på denne skærm.</b> Point vises aldrig, og facit er skjult, til du trykker Vis.</label><label class="line"><input type="radio" name="room" value="me" ${s.big ? '' : 'checked'}> <b>Kun mig.</b> Styr spillet her, og åbn storskærmen i et separat vindue.</label></fieldset>`;
-const mixButton = () => s.individual ? btn(s.mixed ? 'Bland igen' : 'Bland hold', { t: 'mix' }) : '';
+const mixButton = () => '';
 const roomBox = () => screenBox() + `<fieldset class="room"><legend>Hvad skal med?</legend><label class="line"><input type="checkbox" name="til" value="kort" ${s.kort ? 'checked' : ''}> <b>Kort.</b> Op til 11 overraskelseskort i løbet af quizzen. Kort, der kræver flere på holdet, springes over, hvis alle spiller alene.</label><label class="line"><input type="checkbox" name="til" value="muld" ${s.muld ? 'checked' : ''}> <b>Muldvarpen.</b> Et hemmeligt hold med et hemmeligt ord (+250 point pr. gang).</label><label class="line"><input type="checkbox" name="til" value="stik" ${s.stik ? 'checked' : ''}> <b>Rygstik.</b> Vinderne kan til sidst stikke deres hold i ryggen og løbe med præmien.</label><p class="muted">Slå det hele fra for en ren musikquiz.</p></fieldset><fieldset class="room"><legend>Prøv animationerne</legend><div class="row">${Object.entries(TRIALS).map(([k, n]) => `<button data-do="stik" data-k="${k}">${n}</button>`).join('')}</div><p class="muted">Kun på denne skærm. Holdene mærker det ikke.</p></fieldset>`;
 const moleBox = () => {
   if (!s.mole || noPts() || !['ready', 'q'].includes(s.phase)) return '';
@@ -441,7 +454,7 @@ const moleBox = () => {
 };
 function side() {
   if ($('#side').contains(document.activeElement) && document.activeElement.tagName === 'SELECT') document.activeElement.blur();
-  set('#side', `${sure ? `<div class="sure"><p><b>${esc(sure.text)}</b></p>${btn(sure.yes ?? 'Ja', sure.m, 'main')} <button data-do="nosure">${sure.yes ? 'Nej, spil videre' : 'Nej'}</button></div>` : ''}${moleBox()}${onStage() && s.phase === 'lobby' ? roomBox() + '<p><button data-do="peek">Vælg sange (viser nyhederne)</button></p>' : ''}${['ready', 'q', 'review'].includes(s.phase) ? screenBox() : ''}<h2>${s.individual && !s.mixed ? 'Spillere' : 'Hold'} (${s.teams.length})</h2>${s.individual && s.phase === 'lobby' ? '<p>Én telefon pr. spiller. Bland hold på 2 og 3, eller start for at blande automatisk.</p>' : ''}<p class="muted">${s.big ? 'Point er skjult på storskærm.' : 'Holdene ser kun deres egne point.'}</p>${s.teams.map(t => `<div><p><b>${esc(t.name)}</b> ${t.online ? '' : '<span class="err">offline</span>'} ${noPts() ? '' : '· ' + points(s.scores[t.id].score)} ${s.phase === 'final' ? '' : `<button data-ask='${esc(JSON.stringify({ m: { t: 'kick', team: t.id }, text: `Fjern holdet ${t.name}? Dets svar og point forsvinder.` }))}'>Fjern</button>`}</p>
+  set('#side', `${sure ? `<div class="sure"><p><b>${esc(sure.text)}</b></p>${btn(sure.yes ?? 'Ja', sure.m, 'main')} <button data-do="nosure">${sure.yes ? 'Nej, spil videre' : 'Nej'}</button></div>` : ''}${moleBox()}${onStage() && s.phase === 'lobby' ? roomBox() + '<p><button data-do="peek">Vælg sange (viser nyhederne)</button></p>' : ''}${['ready', 'q', 'review'].includes(s.phase) ? screenBox() : ''}<h2>${s.individual && !s.mixed ? 'Spillere' : 'Hold'} (${s.teams.length})</h2>${s.individual && s.phase === 'lobby' ? '<p>Én telefon pr. spiller. Holdene blandes automatisk, når du trykker Start spillet.</p>' : ''}<p class="muted">${s.big ? 'Point er skjult på storskærm.' : 'Holdene ser kun deres egne point.'}</p>${s.teams.map(t => `<div><p><b>${esc(t.name)}</b> ${t.online ? '' : '<span class="err">offline</span>'} ${noPts() ? '' : '· ' + points(s.scores[t.id].score)} ${s.phase === 'final' ? '' : `<button data-ask='${esc(JSON.stringify({ m: { t: 'kick', team: t.id }, text: `Fjern holdet ${t.name}? Dets svar og point forsvinder.` }))}'>Fjern</button>`}</p>
     ${t.members.map(m => `<div class="row">${ico(m.char)} ${esc(m.name)} ${s.individual && s.phase !== 'final' && !s.connected.includes(m.id) ? s.reopen.includes(m.id) ? 'Venter på ny telefon' : btn('Ny telefon', { t: 'reopen', team: m.id }) : ''} ${s.phase !== 'final' ? `<select data-member="${m.id}" aria-label="Skift hold for ${esc(m.name)}"><option value="">Skift hold …</option>${s.teams.filter(o => o !== t).map(o => `<option value="move:${o.id}">Flyt til ${esc(o.name)}</option>` + o.members.map(q => `<option value="swap:${q.id}">Byt med ${esc(q.name)}</option>`).join('')).join('')}<option value="leave:">Går hjem</option></select>` : ''}</div>`).join('')}</div>`).join('') || '<p>Venter på spillere …</p>'}
     ${s.phase === 'q' && !hidden() ? `<h2>Gå tilbage til</h2>${s.order.map((id, i) => s.seen.includes(id) && i !== s.cur ? btn(`${i + 1}. ${esc(s.songs.find(x => x.id === id).news)}`, { t: 'goto', i }) : '').join(' ')}<p>${btn('Stop her og gå til gennemgang', { t: 'review' })}</p>` : ''}
     ${onStage() && s.phase === 'q' && s.deck.length ? `<h2>Kort</h2><select id="kort" aria-label="Udløs et kort nu"><option value="">Udløs et kort …</option>${s.deck.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>` : ''}${onStage() && s.phase === 'q' ? `<p>${btn('Stop her og gå til gennemgang', { t: 'review' })}</p>` : ''}

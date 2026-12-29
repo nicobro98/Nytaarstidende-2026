@@ -17,7 +17,7 @@ const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).
 export const CARDS = {
   uddel: ['DU BESTEMMER!', 'Hjulet vælger en spiller, der bestemmer, hvilken modstander der skal bunde én genstand.'],
   bund: ['BUND!', 'Hjulet vælger et hold. Hele holdet bunder.'],
-  rov: ['MENNESKEROV', 'Hjulet vælger et hold. De stjæler en spiller fra et andet hold.'],
+  rov: ['MENNESKEROV', 'Hjulet vælger et 2-personers hold. De stjæler en spiller fra et 3-personers hold.'],
   likely: ['MOST LIKELY', 'Fem udsagn. Alle stemmer. Vinderen drikker.'],
   gidsel: ['GIDSLET', 'Hjulet vælger kidnapperne. De tager en modstander som gidsel.'],
   dom: ['DOMMEDAGSHJULET', 'Ét hold mister ALLE deres point.'],
@@ -38,9 +38,9 @@ export const RULES = {
     'Lad telefonerne ligge. Der er ingen point på spil.',
   ]],
   rov: [18, 'Stjæl en modstander!', [
-    'Hjulet vælger et hold. Bliver det jer, så vælg en spiller fra et andet hold på én af jeres telefoner.',
+    'Hjulet vælger et hold på 2 personer. Bliver det jer, så vælg en spiller fra et 3-personers hold på én af jeres telefoner.',
     'Det første tryk tæller. Spilleren og spillerens telefon skifter straks til jeres hold.',
-    'Det gamle hold beholder sine point. I kan ikke tage holdets sidste spiller.',
+    'Det gamle hold beholder sine point, så holdene bytter størrelse mellem 2 og 3.',
   ]],
   likely: [20, 'Hvem i selskabet …?', [
     'I får fem spørgsmål. Stem på din egen telefon hver gang. Du kan ikke stemme på dig selv.',
@@ -159,7 +159,7 @@ export class Cards {
   worth() { const sek = 30 - (this.g.ends - Date.now()) / ms(QUIZ) * 30; return 5000 - Math.round(2000 * Math.min(1, Math.max(0, (sek - 1) / 28))); } // 5000 i første sekund, jævnt ned til 3000 i det sidste
   can(k) {
     const ts = this.g.teams, big = ts.filter(t => t.members.length > 1); if (!ts.length) return false;
-    if (k === 'rov') return ts.some(t => big.some(b => b !== t)); if (k === 'auktion') return big.length > 0 && ts.length > 1;
+    if (k === 'rov') return ts.some(t => t.members.length === 2) && ts.some(t => t.members.length >= 3); if (k === 'auktion') return big.length > 0 && ts.length > 1;
     if (k === 'bund') return true; if (k === 'likely') return ts.flatMap(t => t.members).length > 1; return ts.length > 1;
   }
   choose() {
@@ -313,7 +313,7 @@ export class Cards {
     const ts = this.g.teams;
     switch (ev.card) {
       case 'bund': return this.spin(ts, 'bund', 'BUND!');
-      case 'rov': return this.spin(ts.filter(t => ts.some(o => o !== t && o.members.length > 1)), 'rov', 'Menneskerov');
+      case 'rov': return this.spin(ts.filter(t => t.members.length === 2), 'rov', 'Menneskerov');
       case 'gidsel': return this.spin(ts, 'kidnap', 'Kidnapperne');
       case 'boks': return this.spin(ts, 'boks', 'Den sorte boks');
       case 'del': return this.spin(ts, 'del1', 'Del eller stjæl');
@@ -338,7 +338,7 @@ export class Cards {
     switch (ev.next) {
       case 'uddel': return this.show('pick', 'DU BESTEMMER!', `${f.m.name}, vælg på din telefon, hvem der skal bunde én genstand.`, [f.m]);
       case 'bund': return this.done('BUND!', `${nm}, glassene i vejret! 3 … 2 … 1 … BUND!`, t.members, { drink: true });
-      case 'rov': return this.show('pick', 'MENNESKEROV', `${nm}, tryk på en modstander på én af jeres telefoner. Første valg tæller, og spilleren skifter straks til jer.`, t.members);
+      case 'rov': return this.show('pick', 'MENNESKEROV', `${nm}, tryk på en modstander fra et 3-personers hold på én af jeres telefoner. Første valg tæller, og spilleren skifter straks til jer.`, t.members);
       case 'kidnap': return this.show('pick', 'KIDNAPPET', `${nm}, vælg et gidsel på telefonen. Tryk på en modstanders navn.`, t.members);
       case 'boks': ev.value = rnd(2) ? VALUE.box : -VALUE.box; return this.show('pick', 'DEN SORTE BOKS', `${nm}, vælg på telefonen. Behold boksen, eller tryk på det hold, der skal have den.`, t.members);
       case 'del1': ev.a = t.id; return this.spin(this.g.teams.filter(x => x !== t), 'del2', `${nm} mod …`);
@@ -405,7 +405,7 @@ export class Cards {
     if (member && ev.card === 'uddel' && ev.hit !== member) return null;
     switch (ev.card) {
       case 'uddel': return mine ? { head: 'HVEM BUNDER?', text: `${this.find(ev.hit).m.name}, vælg en modstander, der skal bunde én genstand.`, btns: foes.flatMap(t => t.members.map(p)) } : null;
-      case 'rov': return mine ? { head: 'STJÆL EN', text: 'Tryk på den spiller, I vil have på holdet. Første valg tæller. Spillerens gamle hold beholder sine point.', btns: foes.filter(t => t.members.length > 1).flatMap(t => t.members.map(p)) } : null;
+      case 'rov': return mine ? { head: 'STJÆL EN', text: 'Tryk på en spiller fra et 3-personers hold. Første valg tæller. Spillerens gamle hold beholder sine point.', btns: foes.filter(t => t.members.length >= 3).flatMap(t => t.members.map(p)) } : null;
       case 'expose': return mine ? { head: 'HVEM BUNDER?', text: 'Vælg en af dem, der stemte på dig.', btns: ev.voters.map(p) } : null;
       case 'gidsel':
         if (!ev.victim) return mine ? { head: 'TAG ET GIDSEL', text: 'Vælg en modstander.', btns: foes.flatMap(t => t.members.map(p)) } : null;
