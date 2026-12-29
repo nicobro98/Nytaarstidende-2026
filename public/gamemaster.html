@@ -157,9 +157,11 @@ document.addEventListener('click', e => {
   }
   if (d === 'closeshow') { closed = s.final.at; closeShow(); render(); }
   if (d === 'stik') { // prøve fra lobbyen eller genudsendelse. Kun på denne skærm
-    hush();
-    const at = net.now() + 300, old = s.phase === 'final' && s.final.stabs?.at(+b.dataset.i), f = old ? { ...old, at } : null, x = f ? { at, run: (c, now, end) => sceneRun(c, f, now, end), events: sceneEvents(f) } : trialOf(b.dataset.k, at);
-    trial = x; openShow('k' + at, c => x.run(c, net.now, () => setTimeout(() => { if (trial === x) { trial = false; closeShow(); render(); } })), x.events, at); set('#bar', '<button data-do="nostik">Luk</button>');
+    const at = net.now() + 300, old = s.phase === 'final' && s.final.stabs?.at(+b.dataset.i), f = old ? { ...old, at } : null, k = b.dataset.k, x = f ? { at, run: (c, now, end) => sceneRun(c, f, now, end), events: sceneEvents(f) } : trialOf(k, at);
+    const isCutscene = !!f || ['ild', 'bus', 'begge', 'stik', 'stik3'].includes(k);
+    trial = x;
+    if (isCutscene) { playing = FINAL_CUTSCENE_SONG; embed(); } else hush();
+    openShow('k' + at, c => x.run(c, net.now, () => setTimeout(() => { if (trial === x) { trial = false; closeShow(); render(); } })), x.events, at); set('#bar', '<button data-do="nostik">Luk</button>');
   }
   if (d === 'nostik') { trial = false; closeShow(); render(); }
   if (d === 'skipspot') {
@@ -213,7 +215,7 @@ for (const e of ['playing', 'pause', 'ended']) tape.addEventListener(e, () => { 
 const OPUS_SONG = '3v2oAQomhOcYCPPHafS3KV'; // Eric Prydz – Opus (lobby + opstart indtil 1. sang)
 const FINAL_CUTSCENE_SONG = '5NEKjqTQPKiqOiOG8YxLdS'; // DJ Khaled – All I Do Is Win (over afsluttende cutscenes)
 const WINNER_SONG = '4kLLWz7srcuLKA7Et40PQR'; // Black Eyed Peas – I Gotta Feeling
-const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && (playing === WINNER_SONG || playing === FINAL_CUTSCENE_SONG));
+const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && (playing === WINNER_SONG || playing === FINAL_CUTSCENE_SONG)) || (!!trial && playing === FINAL_CUTSCENE_SONG);
 let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false, skipSpotify = false, lobbyHeads = 0, manualPause = false, opusStartedAt = 0;
 function autoPlayOpus() {
   if (previewMode || s?.phase !== 'lobby' || playing !== OPUS_SONG || manualPause || isPlaying || waiting || !spot || spot !== spotify) return;
@@ -381,7 +383,7 @@ function embed() {
     if (spotUri && spot === file) file.pause();
     spotUri = id;
     isPlaying = started = was = retriedStart = false; opusStartedAt = 0;
-    seekTo = id === OPUS_SONG ? 0 : (s.songs.find(x => x.song.src === id)?.song.start ?? 0);
+    seekTo = (id === OPUS_SONG || id === FINAL_CUTSCENE_SONG) ? 0 : (s.songs.find(x => x.song.src === id)?.song.start ?? 0);
     loading = Date.now() + 4000;
     wantPlay = !s.ev;
     if (spot === spotify) {
