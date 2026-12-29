@@ -13,7 +13,7 @@
 <div class="row" id="present" hidden><button class="main" data-do="present">Åbn storskærm ↗</button><span id="displayState">Kun mig · Flyt det nye vindue til projektoren.</span><button data-do="music">Slå ventemusik fra</button></div>
 <p id="err" class="err" role="alert"></p>
 <div class="cols">
-  <main><div id="top"></div><div id="player"><div id="spotwrap"><div id="spot"></div></div><div id="links"></div></div><div id="app"></div></main>
+  <main><div id="player"><div id="spotwrap"><div id="spot"></div></div><div id="links"></div></div><div id="top"></div><div id="app"></div></main>
   <aside id="side" class="small"></aside>
 </div>
 <canvas id="scene" hidden></canvas><div id="dock" hidden></div>
@@ -397,7 +397,7 @@ function paint() {
     const cats = [...new Set(s.songs.map(x => x.cat))], on = s.songs.length - s.off.length;
     const spotBox = spotifyVerified
       ? `<div style="background:#7fe0b0;border:3px solid #141414;padding:10px 14px;margin:12px 0"><b>Spotify er klar!</b> <i>Eric Prydz – Opus</i> spiller i fuld længde og fortsætter, indtil første sang i quizzen starter.</div>`
-      : `<div style="background:#ffd21f;border:3px solid #141414;padding:12px 14px;margin:12px 0"><b>Trin 1: Få Spotify til at virke før I starter</b><br><span class="small">1. <a href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener"><b>Log ind på Spotify i browseren</b></a> (genindlæs denne side efter login).<br>2. Tryk <b>Play</b> på <i>Eric Prydz – Opus</i> herunder og tjek at hele sangen spiller (ikke kun 30 sek. smagsprøve). <b>Start spillet</b> låses op, så snart Opus spiller!</span></div>`;
+      : `<div style="background:#ffd21f;border:3px solid #141414;padding:12px 14px;margin:12px 0"><b>Trin 1: Få Spotify til at virke før I starter</b><br><span class="small">1. <a href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener"><b>Log ind på Spotify i browseren</b></a> (genindlæs denne side efter login).<br>2. Tryk <b>Play</b> på <i>Eric Prydz – Opus</i> herover og tjek at hele sangen spiller (ikke kun 30 sek. smagsprøve). <b>Start spillet</b> låses op, så snart Opus spiller!</span></div>`;
     const startBtn = `<button class="main" data-m='${esc(JSON.stringify({ t: 'start' }))}' ${spotifyVerified ? '' : 'disabled title="Få først Eric Prydz – Opus til at spille på Spotify"'}>Start spillet (${on} sange)</button>`;
     set('#top', `<p>Spilkode</p><div class="field">${letters(s.code)}</div>${spotBox}<div class="row">${mixButton()}${startBtn}<a href="/spil/demo.html" target="_blank">Prøv animationerne</a></div>${onStage() ? '' : roomBox()}`);
     if (hidden()) { set('#app', `<p>${peekBtn()}</p>`); return; }
