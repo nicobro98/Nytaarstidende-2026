@@ -211,8 +211,9 @@ tape.addEventListener('canplay', () => { if (spot !== file || !loading) return; 
 for (const e of ['playing', 'pause', 'ended']) tape.addEventListener(e, () => { if (spot !== file || Date.now() < loading) return; isPlaying = e === 'playing'; if (isPlaying) started = true; label(); });
 // En afspiller kan stå stille, selv om Spotify melder isPaused=false.
 const OPUS_SONG = '3v2oAQomhOcYCPPHafS3KV'; // Eric Prydz – Opus (lobby + opstart indtil 1. sang)
+const FINAL_CUTSCENE_SONG = '5NEKjqTQPKiqOiOG8YxLdS'; // DJ Khaled – All I Do Is Win (over afsluttende cutscenes)
 const WINNER_SONG = '4kLLWz7srcuLKA7Et40PQR'; // Black Eyed Peas – I Gotta Feeling
-const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && playing === WINNER_SONG);
+const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && (playing === WINNER_SONG || playing === FINAL_CUTSCENE_SONG));
 let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false, skipSpotify = false, lobbyHeads = 0, manualPause = false, opusStartedAt = 0;
 function autoPlayOpus() {
   if (previewMode || s?.phase !== 'lobby' || playing !== OPUS_SONG || manualPause || isPlaying || waiting || !spot || spot !== spotify) return;
@@ -434,7 +435,7 @@ function paint() {
       if (!over) return;
     }
     const st = f => f.stabs?.find(x => net.now() < x.at + sceneEnd(x) * 1000), stab = st(s.final); // bus og rygstik vises før resultatet
-    if (stab) { playing = null; embed(); closed = s.final.at; set('#bar', ''); openShow('k' + stab.at, c => sceneRun(c, stab, net.now, () => setTimeout(render)), sceneEvents(stab), stab.at); return; }
+    if (stab) { playing = FINAL_CUTSCENE_SONG; embed(); closed = s.final.at; set('#bar', ''); openShow('k' + stab.at, c => sceneRun(c, stab, net.now, () => setTimeout(render)), sceneEvents(stab), stab.at); return; }
     if (showKey?.[0] === 'k') closeShow();
     playing = s.final.stage === 'done' ? WINNER_SONG : null; embed();
     return results();
