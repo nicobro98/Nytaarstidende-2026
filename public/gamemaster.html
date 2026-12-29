@@ -7,6 +7,7 @@
 <title>Gamemaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gloock&family=Libre+Franklin:wght@400..900&family=UnifrakturCook:wght@700&display=swap">
 <link rel="stylesheet" href="/spil/style.css">
+<style>#player.off{height:0;overflow:hidden;opacity:0;pointer-events:none;margin:0}</style>
 </head>
 <body class="gm">
 <div id="mast"></div>
@@ -161,7 +162,9 @@ document.addEventListener('click', e => {
     const isCutscene = !!f || ['ild', 'bus', 'begge', 'stik', 'stik3'].includes(k);
     trial = x;
     if (isCutscene) { playing = FINAL_CUTSCENE_SONG; embed(); } else hush();
-    openShow('k' + at, c => x.run(c, net.now, () => setTimeout(() => { if (trial === x) { trial = false; closeShow(); render(); } })), x.events, at); set('#bar', '<button data-do="nostik">Luk</button>');
+    openShow('k' + at, c => x.run(c, net.now, () => setTimeout(() => { if (trial === x) { trial = false; closeShow(); render(); } })), x.events, at);
+    if (isCutscene && sound?.vol) sound.vol.gain.value = 0.22;
+    set('#bar', `${isCutscene ? '<button data-do="play"></button>' : ''}<button data-do="nostik">Luk</button>`); label();
   }
   if (d === 'nostik') { trial = false; closeShow(); render(); }
   if (d === 'skipspot') {
@@ -254,9 +257,9 @@ function playSpotify() {
   watchProgress(8000);
   label();
   if (started && !retry) spotify.resume();
-  else if (spotUri === OPUS_SONG && !started) {
+  else if ((spotUri === OPUS_SONG || spotUri === FINAL_CUTSCENE_SONG) && !started) {
     if (spotify.playFromStart) spotify.playFromStart();
-    else { spotify.play(); setTimeout(() => { if (spotUri === OPUS_SONG) spotify.seek(0); }, 250); }
+    else { spotify.play(); setTimeout(() => { if (spotUri === OPUS_SONG || spotUri === FINAL_CUTSCENE_SONG) spotify.seek(0); }, 250); }
   }
   else spotify.play();
 }
@@ -376,7 +379,7 @@ document.head.append(Object.assign(document.createElement('script'), { src: 'htt
 const label = () => { if (isPlaying) music.finish(); for (const b of document.querySelectorAll('[data-do=play]')) b.textContent = !spot ? 'Spotify ikke klar' : stalled ? 'Prøv Spotify igen' : waiting ? 'Henter lyd …' : isPlaying ? 'Pause' : started ? 'Fortsæt sangen' : 'Tryk for at afspille'; };
 function hush() { if (isPlaying || wantPlay || waiting) { resetProgress(); was = true; wantPlay = false; isPlaying = false; pauseSpot(); label(); } } // værten går videre: stop musikken med det samme
 function embed() {
-  const id = playing, show = id && canPlay(); $('#player').hidden = !show; if (!show) { if (isPlaying || waiting) pauseSpot(); resetProgress(); isPlaying = resume = was = wantPlay = false; spotUri = ''; set('#links', ''); return; }
+  const id = playing, show = !!(id && canPlay()); $('#player').classList.toggle('off', !show); if (!show) { if (isPlaying || waiting) pauseSpot(); resetProgress(); isPlaying = resume = was = wantPlay = false; spotUri = ''; set('#links', ''); return; }
   const next = isFile(id) ? file : spotify; if (spot !== next) { pauseSpot(); spot = next; }
   if (spot && spotUri !== id) {
     resetProgress();
@@ -447,7 +450,7 @@ function paint() {
       if (!over) return;
     }
     const st = f => f.stabs?.find(x => net.now() < x.at + sceneEnd(x) * 1000), stab = st(s.final); // bus og rygstik vises før resultatet
-    if (stab) { playing = FINAL_CUTSCENE_SONG; embed(); closed = s.final.at; set('#bar', ''); openShow('k' + stab.at, c => sceneRun(c, stab, net.now, () => setTimeout(render)), sceneEvents(stab), stab.at); return; }
+    if (stab) { playing = FINAL_CUTSCENE_SONG; embed(); closed = s.final.at; set('#bar', '<button data-do="play"></button>'); label(); openShow('k' + stab.at, c => sceneRun(c, stab, net.now, () => setTimeout(render)), sceneEvents(stab), stab.at); if (sound?.vol) sound.vol.gain.value = 0.22; return; }
     if (showKey?.[0] === 'k') closeShow();
     playing = s.final.stage === 'done' ? WINNER_SONG : null; embed();
     return results();
