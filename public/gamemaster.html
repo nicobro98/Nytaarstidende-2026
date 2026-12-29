@@ -277,9 +277,9 @@ window.onSpotifyIframeApiReady = api => api.createController($('#spot'), { width
   c.iframeElement?.removeAttribute('loading'); // må ikke være lazy, når afspilleren starter skjult
   if (spot !== file) spotUri = '';
   c.addListener('ready', () => {
-    if (spot !== c || !spotUri || !canPlay()) return;
     spotReady = true;
     loading = 0;
+    if (spot !== c || !spotUri || !canPlay()) return;
     if (wantPlay && !s.ev) { wantPlay = false; playSpotify(); }
   });
   c.addListener('playback_started', e => {
@@ -311,6 +311,11 @@ window.onSpotifyIframeApiReady = api => api.createController($('#spot'), { width
         resetProgress(); wantPlay = isPlaying = started = false; label();
         return;
       }
+    }
+    if (wantPlay && isPaused && !isBuffering && !previewMode && !s?.ev && canPlay()) {
+      wantPlay = false;
+      playSpotify();
+      return;
     }
     if (!spotifyVerified && spotUri === OPUS_SONG && duration >= 40000 && !isPaused && !isBuffering && position > 0) {
       spotifyVerified = true;
