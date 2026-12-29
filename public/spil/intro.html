@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="da">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nytårstidende · Intro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gloock&family=Libre+Franklin:wght@400..900&family=UnifrakturCook:wght@700&display=swap">
+<link rel="stylesheet" href="./style.css">
+<body style="display:grid;place-items:center;min-height:100dvh">
+<button class="main">Afspil intro igen</button>
+<script type="module">
+import { intro } from './intro.js';
+function replay() {
+  intro({ phase: 'ready', introAt: Date.now(), trends: true, cardsOn: true, stikOn: true, multipleTeams: true, teamPlay: true }, Date.now);
+}
+document.querySelector('button').onclick = replay;
+replay();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 ![Nytårstidende 2026](banner.png?v=7)
 
-En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en computer, og hvert hold svarer på en telefon. Sangen er et hint til en nyhed fra året. Undervejs vender overraskelseskort og hemmelige muldvarper spillet, og aftenen slutter med en animeret finale.
+En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en computer, og hver spiller deltager fra sin egen telefon. Sangen er et hint til en nyhed fra året. Undervejs vender overraskelseskort spillet, og aftenen slutter med en animeret finale.
 
 - `/nytår`: spillerne går ind her og skriver koden (eller scanner QR-koden)
 - `/gamemaster`: værten opretter og styrer spillet
@@ -12,7 +12,9 @@ En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en c
 
 ## Kom i gang med AI-agent (Plugin / Skill)
 
-Installér `nytaarsquiz` i din foretrukne AI-agent. Derefter skal du bare skrive **"play game"** eller **"spil nytårsquiz"** - så tjekker den automatisk om spillet er online (og deployer med `npx wrangler deploy` hvis ikke) og åbner både [Spotify](https://accounts.spotify.com/login) og `/gamemaster` i din browser.
+Installér `nytaarsquiz` og skriv **"spil nytårsquiz"**. Spillet skal altid ligge på værtens egen personlige Cloudflare-konto. Brug aldrig en fælles server eller en organisationskonto. Spillerne skal kun bruge linket eller QR-koden.
+
+Vælg din personlige konto, når agenten spørger. Ved hver start udgiver agenten spillet på din Worker `nytaarstidende-2026` og åbner Spotify og værtsiden. Hvis kontoen eller adressen ikke kan bekræftes, stopper opstarten.
 
 ### Claude Code
 
@@ -50,12 +52,21 @@ copilot plugin install nytaarsquiz@Nytaarstidende-2026
 
 ### Manuel start (uden AI-agent)
 
-Kræver Node.js og Cloudflare Workers:
+Kør fra projektmappen med Node.js og Bash. Vælg ID'et for din personlige konto fra listen. Erstat `DIT_KONTO_ID` i den sidste kommando.
 
 ```sh
-npx wrangler dev      # kør lokalt på din egen computer
-npx wrangler deploy   # læg spillet online på din egen Cloudflare-konto
+npx wrangler login
+npx wrangler whoami
+bash skills/play-nytaarsquiz/scripts/launch.sh --account DIT_KONTO_ID
 ```
+
+Brug kun de links, som scriptet skriver efter udgivelsen. Klik på **Opret nyt spil** for at vise QR-koden.
+
+## Vært og storskærm
+
+Vælg **Kun mig** og klik på **Åbn storskærm**. Flyt det nye vindue til projektoren og vælg **Fuldskærm**. Behold værtsvinduet åbent. Det styrer musikken og viser facit, point og næste sang. Storskærmen viser QR-koden og følger spillet uden at afspille lyd.
+
+Hver spiller scanner koden og vælger navn og figur. Klik på **Bland hold** for at trække lod om hold på to eller tre. Du kan blande igen. Starter du direkte, blander spillet automatisk. Holdets første svar tæller, og alle stemmer hver for sig i Most Likely.
 
 ## Musik og Spotify
 
@@ -71,7 +82,7 @@ Musikken afspilles med Spotifys indlejrede afspiller på værtens skærm og brug
 | `quiz/likely.js` | Udsagn til "Hvem er mest likely til at ..." |
 | `quiz/cards.js` | Overraskelseskort og pointbeløb |
 | `quiz/worker.js` | Server og spilregler |
-| `public/spil/chars.js` | De 20 håndtegnede spillerfigurer |
+| `public/spil/chars.js` | De 26 håndtegnede spillerfigurer |
 | `public/spil/` | Animationer, lyd og udseende |
 
 En sang er enten et Spotify-nummer (det sidste i et link som `open.spotify.com/track/...`) eller stien til en lydfil i `public/`, for eksempel `/spil/lyd/nykryds.m4a`.

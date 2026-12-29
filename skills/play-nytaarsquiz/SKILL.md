@@ -1,7 +1,7 @@
 ---
 name: play-nytaarsquiz
 description: >-
-  Automatically sets up, verifies, deploys if needed, and launches Nytårsquiz 2026
+  Deploys and launches Nytårsquiz 2026 only on the host’s personal Cloudflare account
   (Nytaarstidende-2026) so the user can immediately host and play the game. Use when
   the user asks to "play game", "start game", "play nytårsquiz", "spil nytårsquiz",
   "start the quiz", or "launch quizahoot".
@@ -9,27 +9,9 @@ description: >-
 
 # Play Nytårsquiz 2026
 
-Automatically verify the live Cloudflare Workers deployment (deploying from GitHub if unreachable or if `--deploy` is passed) and open both Spotify login and the Gamemaster host page in the user's browser.
+Host only on the user's own personal Cloudflare account. Never use a shared deployment, an organization account, the author's URL, or a previously supplied game URL.
 
-## Live URLs
-
-- Host (Gamemaster): `https://new-year-quiz.nicolaibrogaardj.workers.dev/gamemaster`
-- Players (Phones): `https://new-year-quiz.nicolaibrogaardj.workers.dev/nytår`
-- Animations Demo: `https://new-year-quiz.nicolaibrogaardj.workers.dev/spil/demo.html`
-- Repo: `https://github.com/nicobro98/Nytaarstidende-2026`
-
-## Steps
-
-1. Run the bundled launcher script [launch.sh](./scripts/launch.sh):
-   ```sh
-   bash "<skill_dir>/scripts/launch.sh"
-   ```
-   - Opens both `https://accounts.spotify.com/login` (for full-track playback) and `/gamemaster` in the default browser.
-   - Pass `--deploy` if the user wants to redeploy the latest code before opening.
-   - Pass `--no-spotify` to skip opening Spotify.
-
-2. Verify the script exited cleanly (HTTP 200 on `/gamemaster` and browser opened).
-
-3. Reply concisely to the user with:
-   - Confirmation that Spotify and `/gamemaster` are open in their browser (click **Opret nyt spil** to show the 6-digit code and QR code).
-   - The player join link (`https://new-year-quiz.nicolaibrogaardj.workers.dev/nytår`) in case anyone prefers typing it instead of scanning the QR code.
+1. Run `npx --yes wrangler whoami`. If needed, use `npx --yes wrangler login` and let the user sign in. Use the personal account ID the user explicitly identified. If unclear, ask which account is theirs even when only one is listed. Never infer ownership from membership.
+2. Run `bash "<skill_dir>/scripts/launch.sh" --account "<personal-account-id>"`. Each launch publishes the bundled game (or a fresh checkout for a standalone skill) to the dedicated Worker `nytaarstidende-2026`, updating any prior deployment under that name. Add `--no-spotify` to skip Spotify.
+3. On failure, stop and resolve the account or deployment issue. Never fall back to another host. Use only the verified Gamemaster and Players links printed by the launcher.
+4. Tell the host to click **Opret nyt spil** for the game code and QR. For full songs, sign in to Spotify in the same browser.

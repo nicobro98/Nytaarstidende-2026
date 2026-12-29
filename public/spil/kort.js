@@ -4,14 +4,14 @@ import { TAU, clamp, lerp, prog, hash, inOut, outBack, outCubic, inCubic, stage,
 import { year, INK, PAPER, RED, SERIF, SANS, FIELDS, tick, memo, put, folk, headline, ransom, grain, misprint, turn } from './paper.js';
 export const DRAW_END = 16;
 const DEAL = 2, GATHER = 3.7, MIX = 4.4, FAN = 7.2, SLIDE = 8.3, RISE = 9.8, FLIP = 11.6;
-export const COLOR = { uddel: '#66dccf', bund: '#ffd21f', rov: '#ff8a1f', likely: '#ff9ec4', gidsel: '#c7b4ff', dom: '#ff5a4f', skat: '#7fe0b0', boks: '#8fd3f0', del: '#b9d83c', bombe: '#ff8f8f', auktion: '#f0c98a', desert: '#e8c34a', mole: '#c49a6c', expose: '#ff9ec4' };
+export const COLOR = { uddel: '#66dccf', bund: '#ffd21f', rov: '#ff8a1f', likely: '#ff9ec4', gidsel: '#c7b4ff', dom: '#ff5a4f', skat: '#7fe0b0', boks: '#8fd3f0', del: '#b9d83c', bombe: '#ff8f8f', auktion: '#f0c98a', expose: '#ff9ec4' };
 
 const O = (c, col, x, y, rx, ry = rx, r = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, r, 0, TAU); c.fillStyle = col; c.fill(); };
 const P = (c, col, ...p) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fillStyle = col; c.fill(); };
 const L = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
 const T = (c, s, x, y, z, col, f = SANS, w = 900) => { c.font = `${w} ${z}px ${f}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); };
 const doll = (c, char, x, y, u, state = 'idle', rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(u, u); put(c, folk(0, { char, seed: 1 }, state, 2)); c.restore(); };
-const ART = { // tegnet omkring (0,0), ca. 380 x 300
+export const ART = { // tegnet omkring (0,0), ca. 380 x 300
   uddel(c) {
     for (const [r, col] of [[144, RED], [116, PAPER], [88, RED], [60, PAPER], [32, RED]]) O(c, col, 0, 0, r);
     P(c, INK, -57, -94, 57, -94, 42, 94, -42, 94);
@@ -32,13 +32,13 @@ const ART = { // tegnet omkring (0,0), ca. 380 x 300
 };
 const W0 = 460, H0 = 660;
 function blank(draw) { const k = document.createElement('canvas'); k.width = W0; k.height = H0; const c = k.getContext('2d'); c.beginPath(); c.roundRect(0, 0, W0, H0, 26); c.fillStyle = '#fff'; c.fill(); c.save(); c.beginPath(); c.roundRect(16, 16, W0 - 32, H0 - 32, 14); c.clip(); draw(c); c.restore(); return k; }
-const back = () => memo('kortbag', () => blank(c => { // ens bagsider: intet kan gættes
+export const back = () => memo('kortbag', () => blank(c => { // ens bagsider: intet kan gættes
   c.fillStyle = INK; c.fillRect(0, 0, W0, H0); for (let y = 0; y < 17; y++) for (let x = 0; x < 12; x++) O(c, (x + y) % 2 ? RED : '#3a3a3a', x * 42, y * 42, 9); O(c, INK, W0 / 2, H0 / 2, 150); O(c, PAPER, W0 / 2, H0 / 2, 132); c.save(); c.translate(W0 / 2, H0 / 2); c.rotate(-0.1); c.scale(0.86, 0.86); put(c, year(), 9); c.restore();
 }));
-export const front = ev => memo('kort' + ev.card, () => blank(c => {
+export const front = ev => memo('kort' + (ev.cacheKey ?? ev.card), () => blank(c => {
   c.fillStyle = COLOR[ev.card]; c.fillRect(0, 0, W0, H0); c.save(); c.globalAlpha = 0.14; for (let y = 0; y < 26; y++) for (let x = 0; x < 19; x++) O(c, INK, x * 26 + (y % 2) * 13, 210 + y * 20, 1 + y * 0.32); c.restore();
   let z = 76; c.font = `400 ${z}px ${SERIF}`; z = Math.min(76, z * 396 / c.measureText(ev.name).width); T(c, ev.name, W0 / 2, 84, z, INK, SERIF, 400); c.fillStyle = INK; c.fillRect(34, 132, W0 - 68, 6);
-  c.save(); c.translate(W0 / 2, 322); ART[ev.card]?.(c); c.restore();
+  c.save(); c.translate(W0 / 2, 322); (ev.art ?? ART[ev.card])?.(c); c.restore();
   c.fillStyle = '#fff'; c.fillRect(16, 510, W0, 140); c.font = `800 25px ${SANS}`; const rows = ['']; for (const w of ev.text.split(' ')) { const n = (rows.at(-1) + ' ' + w).trim(); c.measureText(n).width > 390 ? rows.push(w) : rows[rows.length - 1] = n; } rows.forEach((r, i) => T(c, r, W0 / 2, 577 + (i - (rows.length - 1) / 2) * 31, 25, INK, SANS, 800));
 }));
 

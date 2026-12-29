@@ -80,7 +80,7 @@ export function scene(canvas, get, tap) { // get(): se storskærmen i gamemaster
       const q = grid ? Math.min(body * 0.74, W * 0.26) : 0, left = grid ? (W - q) / 2 - W * 0.02 : mid, y = top + body * 0.5, max = W - q - W * 0.13;
       headline(c, 'Spilkode', left, y - body * 0.32, body * 0.095, { max, bg: INK, fg: PAPER, rot: -0.02, scale: outBack(prog(d, 0.3, 0.7)) });
       ransom(c, s.code, left, y + body * 0.03, body * 0.42, d - 0.5, { max, seed: 5 });
-      headline(c, heads ? `${s.teams.length} hold er klar` : 'Venter på det første hold', left, y + body * 0.36, body * 0.1, { max, rot: 0.012, scale: outBack(prog(d, 1.1, 1.5)) });
+      headline(c, heads ? s.waiting ? `${heads} tilmeldt` : `${s.teams.length} hold er klar` : 'Venter på spillere', left, y + body * 0.36, body * 0.1, { max, rot: 0.012, scale: outBack(prog(d, 1.1, 1.5)) });
       if (grid) { c.save(); c.translate(W - q / 2 - W * 0.06, y); c.rotate(0.035 + Math.sin(tick(t, 3)) * 0.006); const z = outBack(prog(d, 0.8, 1.3)); c.scale(z, z); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-q / 2 + 9, -q / 2 + 11, q, q * 1.14); c.fillStyle = '#fff'; c.fillRect(-q / 2, -q / 2, q, q * 1.14); const margin = 4, p = q / (grid.length + 2 * margin); c.fillStyle = INK; grid.forEach((row, i) => row.forEach((on, j) => { if (on) c.fillRect(-q / 2 + (j + margin) * p, -q / 2 + (i + margin) * p, p + 0.4, p + 0.4); })); c.font = `900 ${q * 0.075}px ${SANS}`; c.textAlign = 'center'; c.fillText('Scan og vær med', 0, q * 0.55); c.restore(); }
     } else if (s.quiz) { // overskrift, fire svar og nedtælling. Sang og nyhed først ved afsløringen
       const z = s.quiz, over = z.right !== undefined, y0 = top + body * 0.268, big = Math.min(body * 0.118, 80 * u0), left = clamp(z.ends ? z.ends - s.now : z.left, 0, z.len), sec = Math.ceil(left / 1000);
@@ -107,7 +107,7 @@ export function scene(canvas, get, tap) { // get(): se storskærmen i gamemaster
       if (allAt > 0) { burst(c, t, allAt + 0.4, mid, H * 0.5, { n: 130, seed: s.n, speed: W * 0.8, size: 13, life: 2.4, colors: [PAPER, INK, ...FIELDS] }); misprint(c, W, H, t - allAt - 0.4, 1); }
       if (d > 0.45) misprint(c, W, H, d - 0.45 - s.cat.length * 0.035, 0.8);
     } else {
-      const [a, b] = s.phase === 'ready' ? ['Gør jer klar', s.muld ? 'Kig på jeres telefon, og hold den for jer selv' : 'Første sang er på vej'] : ['Deadline!', 'Svarene er afleveret. Redaktionen gør forsiden klar'];
+      const [a, b] = s.phase === 'ready' ? ['Gør jer klar', 'Første sang er på vej'] : ['Deadline!', 'Svarene er afleveret. Redaktionen gør forsiden klar'];
       ransom(c, a, mid, top + body * 0.42, Math.min(body * 0.55, W * 0.13), d - 0.4, { max: W * 0.92, rot: -0.02, seed: 4 }); headline(c, b, mid, top + body * 0.83, 62 * u0, { max: W * 0.9, bg: INK, fg: PAPER, rot: 0.012, scale: outBack(prog(d, 1, 1.35)) });
     }
 

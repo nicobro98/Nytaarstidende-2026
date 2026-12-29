@@ -10,7 +10,7 @@ const STIK_MS = 55_000; // længden af spil/stik.js med ét offer, plus et sekun
 const KEEP_MS = 3 * 24 * 3600 * 1000;
 const byId = new Map(SONGS.map(s => [s.id, s]));
 const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-const CHARS = 20; // antal figurer i spil/chars.js
+const CHARS = 26; // antal figurer i spil/chars.js
 const rnd = n => Math.floor(Math.random() * n);
 const teamName = t => t.members.map(m => m.name).join(' + ');
 
@@ -57,7 +57,7 @@ export class QuizRoom extends DurableObject {
   async create(code) {
     if (this.g) return null;
     this.g = {
-      code, key: crypto.randomUUID(), phase: 'lobby', nextId: 1, teams: [],
+      code, key: crypto.randomUUID(), phase: 'lobby', phones: {}, mixed: false, stik: true, nextId: 1, teams: [],
       off: [], order: [], cur: -1, open: false, seen: [], answers: {}, final: null, keep: Date.now() + KEEP_MS,
     };
     await this.save();
@@ -74,11 +74,12 @@ export class QuizRoom extends DurableObject {
 
   async rescue(e) { // ukendt fejl: gå tilbage til sidste gode tilstand og drop det, der var i gang, så aftenen kan fortsætte
     console.error(e); const g = this.g = await this.ctx.storage.get('g'); if (!g) return;
-    g.ev = null; g.cardDue = 0; g.paused = g.cur; g.claims &&= []; g.reveal &&= [];
+    g.ev = null; g.cardDue = 0; g.paused = g.cur; g.reveal &&= [];
   }
 
   async save() { // én alarm: næste kort eller nedtælling, ellers sletning
     const g = this.g; g.keep ??= Date.now() + KEEP_MS; this.cards.clock();
+    if (g.phones && g.phase === 'lobby' && g.teams.some(t => ![2, 3].includes(t.members.length))) g.mixed = false;
     await this.ctx.storage.setAlarm(Math.max(Date.now() + 10, Math.min(g.keep, g.final?.stage === 'tie' && g.final.due || Infinity, (g.ev ? g.ev.due : Math.min(g.cardDue || Infinity, g.ends || Infinity)) || Infinity)));
     return this.ctx.storage.put('g', g);
   }
@@ -120,10 +121,21 @@ export class QuizRoom extends DurableObject {
       cat: song?.cat ?? null, sub: song?.sub ?? '', ask: song?.ask ?? '', open: g.open, final: g.final,
       teams: g.teams.map(t => ({ id: t.id, name: teamName(t), members: t.members, online: online.has(t.id) })),
     };
+    v.individual = !!g.phones;
+    v.mixed = !!g.mixed;
+    if (who.member) v.member = who.member;
+    if (g.phase === 'ready') {
+      v.introAt = g.introAt;
+      v.trends = g.order.some(id => byId.get(id)?.trend);
+      v.cardsOn = !g.nokort;
+      v.stikOn = !!g.stik;
+      v.multipleTeams = g.teams.length > 1;
+      v.teamPlay = g.teams.some(t => t.members.length > 1);
+    }
     if (who.host) {
       const sc = this.scores();
       Object.assign(v, {
-        host: true, kort: !g.nokort, muld: !g.nomuld, stik: !!g.stik, reopen: g.reopen ?? [], off: g.off, order: g.order, cur: g.cur, seen: g.seen, answers: g.answers,
+        host: true, connected: [...online].filter(id => id?.startsWith("m")), kort: !g.nokort, stik: !!g.stik, reopen: g.reopen ?? [], off: g.off, order: g.order, cur: g.cur, seen: g.seen, answers: g.answers,
         songs: SONGS,
         scores: Object.fromEntries(Object.entries(sc).map(([k, x]) => [k, { score: x.score, rows: x.rows }])),
       });
@@ -142,12 +154,42 @@ export class QuizRoom extends DurableObject {
     return v;
   }
 
+  // Telefonen følger spilleren ved lodtrækning, holdskift og fortrydelse.
+  identity(ws) {
+    const who = ws.deserializeAttachment();
+    if (!who?.member) return who;
+    const team = this.cards.find(who.member)?.t.id;
+    if (!team) { this.bye(ws); return null; }
+    return { ...who, team };
+  }
+
+  mix() {
+    const g = this.g, people = g.teams.flatMap(t => t.members);
+    for (let i = people.length - 1; i > 0; i--) {
+      const j = rnd(i + 1);
+      [people[i], people[j]] = [people[j], people[i]];
+    }
+    // Vælg et antal hold, så hver spiller får en plads uden enlige spillere.
+    const count = Math.round(people.length / 2.5);
+    const triples = people.length - count * 2;
+    g.teams = Array.from({ length: count }, (_, i) => ({
+      id: 't' + g.nextId++, members: people.splice(0, i < triples ? 3 : 2),
+    }));
+    g.mixed = true;
+  }
+
   broadcast(closing) {
     if (!this.g) return;
-    const socks = this.ctx.getWebSockets().filter(w => w !== closing && w.readyState === 1)
-      .map(ws => [ws, ws.deserializeAttachment()]).filter(([, a]) => a);
-    const online = new Set(socks.map(([, a]) => a.team));
-    for (const [ws, who] of socks) try { ws.send(JSON.stringify(this.view(who, online))); } catch {}
+    const g = this.g, all = this.ctx.getWebSockets().filter(w => w !== closing && w.readyState === 1);
+    const socks = all.map(ws => [ws, this.identity(ws)]);
+    const online = new Set(socks.filter(([, a]) => a).flatMap(([, a]) => [a.team, a.member]));
+    const players = g.teams.flatMap(t => t.members);
+    const takenMsg = JSON.stringify({
+      t: 'taken',
+      chars: [...new Set(players.map(p => p.char))],
+      open: players.filter(p => g.reopen?.includes(p.id)).map(({ id, name }) => ({ id, name })),
+    });
+    for (const [ws, who] of socks) try { ws.send(who ? JSON.stringify(this.view(who, online)) : takenMsg); } catch {}
   }
 
   // ---------- beskeder ----------
@@ -158,7 +200,7 @@ export class QuizRoom extends DurableObject {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'time') return ws.send(JSON.stringify({ t: 'time', c: m.c, s: Date.now() }));
 
-    const who = ws.deserializeAttachment();
+    const who = this.identity(ws);
     if (m.t === 'poke') { let hit; try { hit = who && (this.due(Date.now() - 300) || this.cards.tick(Date.now() - 300)); } catch (e) { await this.rescue(e); hit = true; } if (hit) { await this.save(); this.broadcast(); } return; } // livline, hvis vækkeuret svigter
     const err = msg => ws.send(JSON.stringify({ t: 'error', msg }));
     if (who?.host && m.t === 'end') return this.end();
@@ -166,7 +208,7 @@ export class QuizRoom extends DurableObject {
     try {
       if (!who) changed = this.hello(ws, m, err);
       else if (who.host) changed = this.host(m, err);
-      else changed = this.player(who.team, m, err);
+      else changed = this.player(who.team, m, err, who.member);
     } catch (e) { await this.rescue(e); changed = true; }
     if (changed) { await this.save(); this.broadcast(); }
   }
@@ -178,42 +220,61 @@ export class QuizRoom extends DurableObject {
       ws.serializeAttachment({ host: true });
       return true;
     }
+    const players = g.teams.flatMap(t => t.members);
+    const used = new Set(players.map(p => p.char));
+    const attach = (p, issue) => {
+      ws.serializeAttachment({ member: p.id });
+      if (issue) {
+        const token = g.phones[p.id] = crypto.randomUUID();
+        ws.send(JSON.stringify({ t: 'joined', token }));
+      }
+      return true;
+    };
     if (m.t === 'rejoin') {
-      const t = g.teams.find(t => t.token === m.token);
-      if (!t) return ws.send(JSON.stringify({ t: 'unknown' }));
-      ws.serializeAttachment({ team: t.id });
+      if (m.token && g.phones) {
+        const p = players.find(p => g.phones[p.id] === m.token);
+        if (p) {
+          if (g.reopen) g.reopen = g.reopen.filter(id => id !== p.id);
+          return attach(p, false);
+        }
+      }
+      const old = m.token && g.teams.find(t => t.token === m.token);
+      if (!old) return void ws.send(JSON.stringify({ t: 'unknown' }));
+      ws.serializeAttachment({ team: old.id });
       return true;
     }
-    const used = new Set(g.teams.flatMap(t => t.members.map(p => p.char)));
-    const opened = (g.reopen ?? []).map(id => g.teams.find(t => t.id === id)).filter(Boolean);
-    if (m.t === 'look') return void ws.send(JSON.stringify({ t: 'taken', chars: [...used], open: opened.map(t => ({ id: t.id, name: teamName(t) })) }));
-    if (m.t === 'takeover') { // ny telefon til et hold, værten har åbnet for
-      const t = opened.find(t => t.id === m.team); if (!t) return err('Bed værten om at åbne for holdet igen');
-      t.token = crypto.randomUUID(); g.reopen = g.reopen.filter(id => id !== t.id);
-      for (const old of this.ctx.getWebSockets()) if (old !== ws && old.deserializeAttachment()?.team === t.id) this.bye(old);
-      ws.serializeAttachment({ team: t.id }); ws.send(JSON.stringify({ t: 'joined', token: t.token })); return true;
+    const opened = players.filter(p => g.reopen?.includes(p.id));
+    if (m.t === 'look') return void ws.send(JSON.stringify({ t: 'taken', chars: [...used], open: opened.map(({ id, name }) => ({ id, name })) }));
+    if (m.t === 'takeover') {
+      const p = opened.find(p => p.id === m.team);
+      if (!p) return err('Bed værten om at åbne for din telefon igen');
+      g.reopen = g.reopen.filter(id => id !== p.id);
+      for (const old of this.ctx.getWebSockets()) if (old.deserializeAttachment()?.member === p.id) this.bye(old);
+      return attach(p, true);
     }
     if (m.t === 'join') {
-      if (g.final) return err('Spillet er slut');
-      const list = (Array.isArray(m.names) ? m.names : []).map((n, i) => ({ name: clean(n, 24), char: m.chars?.[i] })).filter(p => p.name).slice(0, 6), names = list.map(p => p.name);
-      if (!names.length) return err('Skriv mindst ét navn');
-      if (g.teams.length >= 30) return err('Spillet er fyldt');
-      const taken = new Set(g.teams.flatMap(t => t.members.map(p => p.name.toLowerCase())));
-      for (const n of names) {
-        if (taken.has(n.toLowerCase())) return err(`"${n}" er allerede med. Skriv fx et efternavnsbogstav på.`);
-        taken.add(n.toLowerCase());
+      if (g.phase !== 'lobby') return err('Spillet er startet. Bed værten om hjælp.');
+      if (!g.phones) return err('Opret et nyt spil for at bruge personlige telefoner.');
+      if (!Array.isArray(m.names) || m.names.length !== 1) return err('Tilmeld én spiller pr. telefon.');
+      const name = clean(m.names[0], 24);
+      if (!name) return err('Skriv dit navn');
+      if (players.length >= 75) return err('Spillet er fyldt');
+      if (players.some(p => p.name.toLowerCase() === name.toLowerCase())) return err(`"${name}" er allerede med. Tilføj fx et efternavnsbogstav.`);
+      let char = m.chars?.[0];
+      const free = Array.from({ length: CHARS }, (_, i) => i).filter(i => !used.has(i));
+      if (!free.length) {
+        ws.send(JSON.stringify({ t: 'taken', chars: [...used] }));
+        return err('Alle figurer er allerede taget.');
       }
-      for (const p of list) { // hver figur findes kun én gang, indtil alle er i brug
-        const free = Array.from({ length: CHARS }, (_, i) => i).filter(i => !used.has(i));
-        if (!Number.isInteger(p.char) || p.char < 0 || p.char >= CHARS) p.char = free.length ? free[rnd(free.length)] : rnd(CHARS);
-        else if (used.has(p.char) && free.length) { ws.send(JSON.stringify({ t: 'taken', chars: [...new Set(g.teams.flatMap(t => t.members.map(q => q.char)))] })); return err(`Figuren til ${p.name} er lige blevet taget. Vælg en anden.`); }
-        used.add(p.char);
+      if (!Number.isInteger(char) || char < 0 || char >= CHARS) char = free[rnd(free.length)];
+      else if (used.has(char)) {
+        ws.send(JSON.stringify({ t: 'taken', chars: [...used] }));
+        return err('Figuren er allerede taget. Vælg en anden.');
       }
-      const t = { id: 't' + g.nextId++, token: crypto.randomUUID(), members: list.map(({ name, char }) => ({ id: 'm' + g.nextId++, name, char })) };
-      g.teams.push(t);
-      ws.serializeAttachment({ team: t.id });
-      ws.send(JSON.stringify({ t: 'joined', token: t.token }));
-      return true;
+      const p = { id: 'm' + g.nextId++, name, char };
+      g.teams.push({ id: 't' + g.nextId++, members: [p] });
+      g.mixed = false;
+      return attach(p, true);
     }
   }
 
@@ -226,15 +287,13 @@ export class QuizRoom extends DurableObject {
     const g = this.g; g.teams = g.teams.filter(t => t.id !== id); g.reopen = (g.reopen ?? []).filter(x => x !== id);
     for (const a of Object.values(g.answers)) delete a[id];
     for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment()?.team === id) this.bye(ws);
-    this.cards.gone(id); return true;
+    this.cards.gone(); return true;
   }
 
-  player(tid, m, err) {
+  player(tid, m, err, member) {
     const g = this.g, team = g.teams.find(t => t.id === tid);
     if (!team) return;
-    if (m.t === 'ev') return this.cards.act(tid, m, err);
-    if (m.t === 'tap') return this.cards.tap(tid);
-    if (m.t === 'accuse') return this.cards.accuse(tid, m, err);
+    if (m.t === 'ev') return this.cards.act(tid, m, err, member);
     if (m.t === 'answer') {
       const id = g.order[g.cur], i = [0, 1, 2, 3].includes(m.i) ? m.i : -1;
       if (g.ev) return err('Vent, til kortet er spillet');
@@ -243,7 +302,7 @@ export class QuizRoom extends DurableObject {
       if (i < 0 || a[tid]) return; // hurtigt svar giver flest point; når alle er færdige, vises svaret
       const rank = g.opt[id][i], song = byId.get(id);
       a[tid] = { text: this.option(id, rank), i, ts: Date.now(), grade: song.trend ? [1, 0.75, 0.5, 0.25][rank] : +(rank === 0), fast: this.cards.worth() };
-      const on = new Set(this.ctx.getWebSockets().map(w => w.deserializeAttachment()?.team)); if (g.teams.every(t => a[t.id] || !on.has(t.id))) this.cards.shut();
+      const on = new Set(this.ctx.getWebSockets().map(w => this.identity(w)?.team)); if (g.teams.every(t => a[t.id] || !on.has(t.id))) this.cards.shut();
       return true;
     }
     const f = g.final;
@@ -258,7 +317,7 @@ export class QuizRoom extends DurableObject {
       const left = f.left[tid];
       if (m.by || m.member) { // to på holdet: tryk på offeret. Flere: tryk på dit eget navn, og stik alle de andre
         const by = m.by ? left.find(p => p.id === m.by) : left.length === 2 && left.find(p => p.id === m.member) && left.find(p => p.id !== m.member);
-        if (!by) return;
+        if (!by || member && by.id !== member) return;
         const outs = left.filter(p => p !== by), who = ({ name, char }) => ({ name, char }), names = outs.map(p => p.name);
         f.left[tid] = [by]; f.settled.push(tid);
         this.show({ by: who(by), outs: outs.map(who) });
@@ -292,7 +351,7 @@ export class QuizRoom extends DurableObject {
     const f = this.g.final;
     f.stage = 'solo';
     f.left = Object.fromEntries(f.winners.map(w => [w, this.g.teams.find(t => t.id === w).members.slice()]));
-    f.settled = f.winners.filter(w => !this.g.stik || f.left[w].length < 2); // rygstikket er et tilvalg
+    f.settled = f.winners.filter(w => !this.g.stik || f.left[w].length < 2);
     if (f.settled.length === f.winners.length) f.stage = 'done';
   }
 
@@ -309,7 +368,7 @@ export class QuizRoom extends DurableObject {
   host(m, err) {
     const g = this.g;
     if (g.final && m.t !== 'finish' && m.t !== 'replay') return;
-    if (g.ev && !['evnext', 'evskip', 'undo', 'grade', 'opts'].includes(m.t)) return;
+    if (g.ev && !['rulesnext', 'evnext', 'evskip', 'undo', 'grade', 'opts'].includes(m.t)) return;
     switch (m.t) {
       case 'toggle': {
         if (g.phase !== 'lobby' || !Array.isArray(m.ids)) return;
@@ -317,15 +376,28 @@ export class QuizRoom extends DurableObject {
         g.off = m.on ? g.off.filter(x => !ids.includes(x)) : [...new Set([...g.off, ...ids])];
         return true;
       }
+      case 'mix':
+        if (!g.phones || g.phase !== 'lobby') return;
+        if (g.teams.flatMap(t => t.members).length < 2) return err('Der skal være mindst to spillere.');
+        this.mix();
+        return true;
       case 'start':
         if (g.phase !== 'lobby') return;
         g.order = SONGS.map(s => s.id).filter(id => !g.off.includes(id));
         if (!g.order.length) return err('Vælg mindst én sang');
-        this.cards.start(); g.phase = 'ready'; return true;
+        if (g.phones) {
+          if (g.teams.flatMap(t => t.members).length < 2) return err('Der skal være mindst to spillere.');
+          if (!g.mixed || g.teams.some(t => ![2, 3].includes(t.members.length))) this.mix();
+        }
+        this.cards.start(); g.introAt = Date.now(); g.phase = 'ready'; return true;
       case 'opts': if (typeof m.big === 'boolean') g.big = m.big;
-        if (g.phase === 'lobby') { if (typeof m.kort === 'boolean') g.nokort = !m.kort; if (typeof m.muld === 'boolean') g.nomuld = !m.muld; if (typeof m.stik === 'boolean') g.stik = m.stik; } return true;
+        if (g.phase === 'lobby') { if (typeof m.kort === 'boolean') g.nokort = !m.kort; if (typeof m.stik === 'boolean') g.stik = m.stik; } return true;
       case 'undo': return this.cards.undo();
       case 'card': return g.phase === 'q' && this.cards.trigger(m.card);
+      case 'rulesnext':
+        if (g.ev?.stage !== 'rules' || g.ev.id !== m.id) return;
+        this.cards.begin(g.ev);
+        return true;
       case 'evnext': case 'evskip': {
         const ev = g.ev; if (!ev || m.t === 'evnext' && ev.stage !== 'done') return;
         g.ev = null; return ev.pause ? this.host({ t: 'next' }, err) || true : true;
@@ -348,11 +420,11 @@ export class QuizRoom extends DurableObject {
       }
       case 'kick':
         return g.teams.some(t => t.id === m.team) && this.drop(m.team);
-      case 'reopen': if (!g.teams.some(t => t.id === m.team)) return; g.reopen = [...new Set([...(g.reopen ?? []), m.team])]; return true;
+      case 'reopen': if (!g.phones || !this.cards.find(m.team)) return; g.reopen = [...new Set([...(g.reopen ?? []), m.team])]; return true;
       case 'leave': { // én spiller går hjem
         const t = g.teams.find(t => t.members.some(p => p.id === m.member)); if (!t) return;
         if (t.members.length < 2) return this.drop(t.id);
-        if (g.slots) this.cards.snap('En spiller gik hjem'); t.members = t.members.filter(p => p.id !== m.member); this.cards.track(); return true;
+        if (g.slots) this.cards.snap('En spiller gik hjem'); t.members = t.members.filter(p => p.id !== m.member); return true;
       }
       case 'move': case 'swap': {
         const from = g.teams.find(t => t.members.some(p => p.id === m.member));
@@ -370,12 +442,11 @@ export class QuizRoom extends DurableObject {
           before(); const i = from.members.indexOf(p), j = to.members.findIndex(q => q.id === m.to);
           [from.members[i], to.members[j]] = [to.members[j], from.members[i]];
         }
-        this.cards.track();
         return true;
       }
       case 'announce': {
         if (g.phase !== 'review' || !g.teams.length) return;
-        if (this.cards.moleEnd()) return true;
+        if (this.cards.revealPending()) return true;
         const sc = this.scores();
         const teams = g.teams.map(t => ({ id: t.id, name: teamName(t), members: t.members.map(({ name, char }) => ({ name, char })), score: sc[t.id].score })).sort((a, b) => b.score - a.score);
         const winners = teams.filter(t => t.score === teams[0].score || t.score > 0 && teams[0].score - t.score <= LIGE).map(t => t.id);

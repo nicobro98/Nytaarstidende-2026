@@ -5,7 +5,7 @@ export const NEWS = [
   { song: 20, text: 'bilde investorer ind, at én dråbe blod kan alt, og slippe af sted med det i ti år' },
   { song: 5, text: 'klappe larven fra helvede, fordi den så blød ud' },
   { song: 12, text: 'kigge direkte på solformørkelsen uden briller' },
-  { song: 32, text: 'sige sit job op for at spille GTA VI' },
+  { song: 51, text: 'sige sit job op for at spille GTA VI' },
   { song: 8, text: 'stadig sige "jeg MobilePayer dig" i 2040' },
   { song: 30, text: 'blive fyret som opvarmning for Ed Sheeran' },
 ];

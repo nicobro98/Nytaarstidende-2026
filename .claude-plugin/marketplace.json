@@ -1,6 +1,6 @@
 {
   "name": "Nytaarstidende-2026",
-  "description": "Nytårsquiz 2026 plugin marketplace for launching and deploying the party quiz.",
+  "description": "Deploy and launch Nytårsquiz 2026 only on the host’s personal Cloudflare account. Never use a shared deployment.",
   "owner": {
     "name": "nicobro98"
   },
@@ -8,8 +8,8 @@
     {
       "name": "nytaarsquiz",
       "source": "./",
-      "description": "Auto-launch and deploy Nytårsquiz 2026 (Spotify + Gamemaster) by asking your AI agent to play the game.",
-      "version": "1.0.0"
+      "description": "Deploy and launch Nytårsquiz 2026 only on the host’s personal Cloudflare account. Never use a shared deployment.",
+      "version": "1.1.0"
     }
   ]
 }

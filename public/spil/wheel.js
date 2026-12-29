@@ -1,5 +1,6 @@
 // Lykkehjulet: først straffen, så hvem den rammer. Resultatet er trukket på serveren;
 // alle felter har lige stor chance, animationen er bare teater.
+import { CHARS } from './chars.js';
 import { TAU, clamp, lerp, prog, inOut, outBack, outCubic, hash, stage, burst, calm } from './fx.js';
 import { year, INK, PAPER, RED, SANS, FIELDS, tick, memo, cutout, put, folk, scissors, headline, ransom, sheet, turn, grain, misprint, bits, amp, frontPage, spinPage } from './paper.js';
 
@@ -67,7 +68,7 @@ function disc({ segs, b, ref }, R, key, who) { // hele hjulet klippes ud én gan
 }
 
 export function wheel(canvas, w, now) {
-  const idle = !w.at, whs = idle ? null : setup(w), who = i => (w.chars?.[i] ?? w.names[i].split(' + ').map((_, j) => (i * 3 + j * 7) % 20)).slice(0, 6).map((char, j) => ({ char, seed: i + j })), people = idle ? [] : w.free ? w.names.map((_, i) => who(i)[0]).slice(0, 6) : who(w.w);
+  const idle = !w.at, whs = idle ? null : setup(w), who = i => (w.chars?.[i] ?? w.names[i].split(' + ').map((_, j) => (i * 3 + j * 7) % CHARS.length)).slice(0, 6).map((char, j) => ({ char, seed: i + j })), people = idle ? [] : w.free ? w.names.map((_, i) => who(i)[0]).slice(0, 6) : who(w.w);
   let buzz = -1;
   return stage(canvas, (c, W, H) => {
     const real = now() / 1000, t = idle ? -1 : (now() - w.at) / 1000 + (w.solo ? OFF : 0);

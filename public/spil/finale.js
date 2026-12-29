@@ -1,5 +1,6 @@
 // Finalen, ca. 60 sekunder. Holdene er små mennesker, som året 2026 udrydder ét hold ad gangen.
 // Til sidst: ulv med laserøjne, en falsk vinder, en falden engel og en høtyv.
+import { CHARS } from './chars.js';
 import { clamp, lerp, prog, outCubic, inCubic, inOut, outBack, hash, stage, burst, calm, TAU,
   rocket, larva, sun, eclipse, sandworm, longship, iceberg } from './fx.js';
 import { INK, PAPER, RED, SERIF, SANS, FIELDS, tick, cutout, put, folk, wingCut, forkCut, wolfCut, wolfEyes, rip, shatter, burnEyes, eyeFire, shades, burn, splash, lensBlood,
@@ -11,7 +12,7 @@ export const FINALE_END = 120; // FINALE_MS i quiz/worker.js skal passe hertil
 const A = 7, YEAR = 69, KILL = 6.6, B = A + YEAR, SHOT1 = B + 3.2, SHOT2 = B + 5.6, ZAP = B + 8.2, FAKE = B + 10.2, TWIST = B + 14.2, MASK = B + 16.2, PRANK = MASK + 1, RISE = B + 23.6, FORK = RISE + 2.6, CHARGE = FORK + 1.4, STAB = CHARGE + 1, POSTER = STAB + 2.4, WIN = POSTER + 4.6, PAGE = WIN + 3;
 const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '.');
 
-const who = (x, i) => (x.members ?? x.name.split(' + ')).slice(0, 6).map((m, j) => ({ char: m.char ?? (i * 3 + j * 7) % 20, seed: i * 7 + j + 1 }));
+const who = (x, i) => (x.members ?? x.name.split(' + ')).slice(0, 6).map((m, j) => ({ char: m.char ?? (i * 3 + j * 7) % CHARS.length, seed: i * 7 + j + 1 }));
 export function plan(f) {
   const teams = f.teams.map((x, i) => ({ ...x, i, who: who(x, i), size: who(x, i).length }));
   const top = f.winners0 ?? f.lige ?? teams.filter(x => x.score === teams[0].score).map(x => x.id);
@@ -39,9 +40,10 @@ export function plan(f) {
   return { teams, win, duel: alive, slots, level, hero, fake, tie, solo, peace: tie || solo, seed: f.seed % 9973 };
 }
 
+export const bassLine = [55, 55, 65.4, 55, 82.4, 73.4, 65.4, 49];
 export function finaleEvents(f) {
   const p = plan(f), ev = [[0, 'boom'], [0.1, 'howl'], [3, 'boom'], [4, 'boom'], [5, 'boom']], add = (...e) => ev.push(...e);
-  const notes = [55, 55, 65.4, 55, 82.4, 73.4, 65.4, 49];
+  const notes = bassLine;
   for (const [i, s] of p.slots.entries()) if (i) add([s.from - 0.05, 'noise', 0.3, 5000, 0.45, 1200]); // papir der rives
   add([0, 'whoosh', 0.9], [PAGE, 'whoosh', 0.9], [PAGE + 0.9, 'boom']);
   for (let t = 6, i = 0; t < ZAP; i++) {
