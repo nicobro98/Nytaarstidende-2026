@@ -177,9 +177,10 @@ const file = { play() { tape.play().catch(() => label()); }, resume() { this.pla
 tape.addEventListener('canplay', () => { if (spot !== file || !loading) return; loading = 0; if (wantPlay) { wantPlay = false; started = true; file.play(); } });
 for (const e of ['playing', 'pause', 'ended']) tape.addEventListener(e, () => { if (spot !== file || Date.now() < loading) return; isPlaying = e === 'playing'; if (isPlaying) started = true; label(); });
 // En afspiller kan stå stille, selv om Spotify melder isPaused=false.
+const OPUS_SONG = '3v2oAQomhOcYCPPHafS3KV'; // Eric Prydz – Opus (lobby + opstart indtil 1. sang)
 const WINNER_SONG = '4kLLWz7srcuLKA7Et40PQR'; // Black Eyed Peas – I Gotta Feeling
-const canPlay = () => s?.phase === 'q' || (s?.phase === 'final' && playing === WINNER_SONG);
-let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false;
+const canPlay = () => s?.phase === 'q' || (['lobby', 'ready'].includes(s?.phase) && playing === OPUS_SONG) || (s?.phase === 'final' && playing === WINNER_SONG);
+let lastPosition = -1, progressTimer, waiting = false, stalled = false, spotReady = false, previewMode = false, retriedStart = false, spotifyVerified = false;
 function resetProgress() {
   clearTimeout(progressTimer);
   lastPosition = -1;
@@ -217,10 +218,14 @@ function updateLinks() {
   const id = playing, show = id && canPlay();
   if (!show) { set('#links', ''); return; }
   const hideMeta = s?.phase === 'q' && veiled();
+  const isLobbyOpus = ['lobby', 'ready'].includes(s?.phase) && id === OPUS_SONG;
   const warn = previewMode && !hideMeta && !isFile(id)
-    ? `<p class="err" style="margin:6px 0 0">Spotify spiller kun en kort smagsprøve (embed-afspilleren kan ikke se dit login). Log ind på <a href="https://accounts.spotify.com/login" target="_blank" rel="noopener">Spotify</a> i samme Chrome-vindue, tillad tredjepartscookies for siden (ikonet til venstre for adresselinjen), og genindlæs.</p>`
+    ? `<p class="err" style="margin:6px 0 0">Spotify spiller kun en 30 sek. smagsprøve (embed-afspilleren kan ikke se dit login). Log ind på <a href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener">Spotify</a> i samme browser, tillad tredjepartscookies for siden, og genindlæs.</p>`
     : '';
-  set('#links', `<div class="row"><button data-do="play"></button><button data-do="zero">Fra starten</button>${hideMeta || isFile(id) ? '' : `<span class="small"><a href="spotify:track:${id}">Åbn i Spotify-appen</a> · <a href="https://open.spotify.com/track/${id}" target="_blank" rel="noopener">Åbn i browseren</a> · Hører du kun 30 sekunder? <a href="https://accounts.spotify.com/login" target="_blank" rel="noopener">Log ind på Spotify</a> og genindlæs siden.</span>`}</div>${warn}`);
+  const extra = isLobbyOpus
+    ? `<span class="small"><b>Opvarmning:</b> Eric Prydz – Opus (spiller indtil 1. sang starter) · <a href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener">Log ind på Spotify</a></span>`
+    : hideMeta || isFile(id) ? '' : `<span class="small"><a href="spotify:track:${id}">Åbn i Spotify-appen</a> · <a href="https://open.spotify.com/track/${id}" target="_blank" rel="noopener">Åbn i browseren</a></span>`;
+  set('#links', `<div class="row"><button data-do="play"></button><button data-do="zero">Fra starten</button>${extra}</div>${warn}`);
   label();
 }
 // Indlæs først en sang, når værten har valgt spørgsmålet. Et tidligt ready
@@ -258,7 +263,11 @@ window.onSpotifyIframeApiReady = api => api.createController($('#spot'), { width
     }
     if (duration > 0) {
       const isPrev = duration < 40000;
-      if (previewMode !== isPrev) { previewMode = isPrev; updateLinks(); }
+      if (previewMode !== isPrev) { previewMode = isPrev; updateLinks(); if (s?.phase === 'lobby') paint(); }
+    }
+    if (!spotifyVerified && spotUri === OPUS_SONG && duration >= 40000 && !isPaused && !isBuffering && position > 0) {
+      spotifyVerified = true;
+      if (s?.phase === 'lobby') paint();
     }
     // Spring til starttid på fulde sange, når afspilleren faktisk er i gang (ikke mens den buffer).
     if (seekTo && duration >= 40000 && !isPaused && !isBuffering) {
@@ -350,7 +359,7 @@ $('#mast').innerHTML = mast('Redaktionen', 'Gamemaster');
 let songKey;
 function render() {
   $('#present').hidden = false;
-  music.update(s);
+  if (playing !== OPUS_SONG) music.update(s); else music.finish();
   moleFx(s?.molePing, () => { sound ??= new Sound(); sound.play([[0, 'whoosh', 0.45], [0.14, 'coin'], [0.28, 'coin']], 0); }, onStage());
   paint(); theatre(); intro(s, net.now); publish();
 }
@@ -374,9 +383,13 @@ function paint() {
   }
   closeShow();
   if (s.phase === 'lobby') {
-    playing = null; embed();
+    playing = OPUS_SONG; embed();
     const cats = [...new Set(s.songs.map(x => x.cat))], on = s.songs.length - s.off.length;
-    set('#top', `<p>Spilkode</p><div class="field">${letters(s.code)}</div><div class="row">${mixButton()}${btn(`Start spillet (${on} sange)`, { t: 'start' }, 'main')}<a href="/spil/demo.html" target="_blank">Prøv animationerne</a></div>${onStage() ? '' : roomBox()}`);
+    const spotBox = spotifyVerified
+      ? `<div style="background:#7fe0b0;border:3px solid #141414;padding:10px 14px;margin:12px 0"><b>Spotify er klar!</b> <i>Eric Prydz – Opus</i> spiller i fuld længde og fortsætter, indtil første sang i quizzen starter.</div>`
+      : `<div style="background:#ffd21f;border:3px solid #141414;padding:12px 14px;margin:12px 0"><b>Trin 1: Få Spotify til at virke før I starter</b><br><span class="small">1. <a href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener"><b>Log ind på Spotify i browseren</b></a> (genindlæs denne side efter login).<br>2. Tryk <b>Play</b> på <i>Eric Prydz – Opus</i> herunder og tjek at hele sangen spiller (ikke kun 30 sek. smagsprøve). <b>Start spillet</b> låses op, så snart Opus spiller!</span></div>`;
+    const startBtn = `<button class="main" data-m='${esc(JSON.stringify({ t: 'start' }))}' ${spotifyVerified ? '' : 'disabled title="Få først Eric Prydz – Opus til at spille på Spotify"'}>Start spillet (${on} sange)</button>`;
+    set('#top', `<p>Spilkode</p><div class="field">${letters(s.code)}</div>${spotBox}<div class="row">${mixButton()}${startBtn}<a href="/spil/demo.html" target="_blank">Prøv animationerne</a></div>${onStage() ? '' : roomBox()}`);
     if (hidden()) { set('#app', `<p>${peekBtn()}</p>`); return; }
     const openCats = [...document.querySelectorAll('#app details')].map(d => d.open);
     set('#app', `<div class="row">${s.big ? peekBtn() : ''}</div><h2>Nyheder med i spillet</h2>` + cats.map(c => {
@@ -386,7 +399,7 @@ function paint() {
     document.querySelectorAll('#app details').forEach((d, i) => { d.open = !!openCats[i]; });
     return;
   }
-  if (s.phase === 'ready') { playing = null; embed(); set('#top', `<div class="field">${letters('Gør jer klar')}</div><p class="big">${s.muld ? 'Kig på jeres telefon, og hold den for jer selv.' : 'Første sang er på vej.'}</p>${btn('Første sang', { t: 'next' }, 'main big')}`); set('#app', ''); return; }
+  if (s.phase === 'ready') { playing = OPUS_SONG; embed(); set('#top', `<div class="field">${letters('Gør jer klar')}</div><p class="big">${s.muld ? 'Kig på jeres telefon, og hold den for jer selv.' : 'Første sang er på vej.'}</p>${btn('Første sang', { t: 'next' }, 'main big')}`); set('#app', ''); return; }
   const table = id => {
     const a = Object.entries(s.answers[id] || {}).sort((x, y) => x[1].ts - y[1].ts), t0 = a[0]?.[1].ts;
     if (!a.length) return '<p class="muted">Ingen svar.</p>';
