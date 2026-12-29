@@ -3,25 +3,25 @@
 import { TAU, clamp, lerp, prog, hash, outCubic, inCubic, outBack, stage, burst, calm } from './fx.js';
 import { sheet, turn, grain, misprint, bits, headline, folk, put, newsTile, INK, PAPER, RED, FIELDS, SERIF, SANS, tick } from './paper.js';
 
-export const MIX_END = 7;
+export const MIX_END = 14;
 
 export function mixEvents() {
   const ev = [
-    [0.05, 'whoosh', 0.65],
-    [0.85, 'riser', 2.3],
-    [3.2, 'boom'],
-    [3.22, 'whoosh', 0.6],
-    [3.24, 'chord', 523.25, 0.9, 0.12],
-    [3.5, 'coin'],
-    [3.72, 'coin'],
-    [3.95, 'coin'],
-    [4.18, 'chord', 659.25, 1.4, 0.13],
+    [0.08, 'whoosh', 0.9],
+    [1.5, 'riser', 4.0],
+    [5.6, 'boom'],
+    [5.64, 'whoosh', 0.8],
+    [5.68, 'chord', 523.25, 1.2, 0.12],
+    [6.1, 'coin'],
+    [6.45, 'coin'],
+    [6.8, 'coin'],
+    [7.2, 'chord', 659.25, 1.8, 0.13],
   ];
   // Accelererende rystelyd (trommehvirvel / raslebøsse) mens figurerne rystes i posen
-  for (let i = 0; i < 20; i++) {
-    const k = i / 19;
-    const at = 0.88 + (1 - (1 - k) ** 1.45) * 2.22;
-    ev.push([at, i % 2 ? 'snare' : 'tick', i % 2 ? 0.16 + k * 0.2 : 0.9 + k * 0.65]);
+  for (let i = 0; i < 32; i++) {
+    const k = i / 31;
+    const at = 1.55 + (1 - (1 - k) ** 1.45) * 3.92;
+    ev.push([at, i % 2 ? 'snare' : 'tick', i % 2 ? 0.15 + k * 0.22 : 0.85 + k * 0.7]);
   }
   return ev;
 }
@@ -259,8 +259,8 @@ export function mixAnim(canvas, m, now, onEnd) {
     if (t >= MIX_END && !done) { done = true; onEnd?.(); }
 
     const cx = W / 2, cy = H * 0.54;
-    const shakeRamp = prog(t, 0.85, 3.15);
-    const shakeAmp = t >= 0.85 && t < 3.22 && !calm ? (4 + 18 * shakeRamp * shakeRamp) : 0;
+    const shakeRamp = prog(t, 1.5, 5.5);
+    const shakeAmp = t >= 1.5 && t < 5.65 && !calm ? (4 + 18 * shakeRamp * shakeRamp) : 0;
     const sx = shakeAmp ? Math.sin(t * 78) * shakeAmp + Math.cos(t * 113) * shakeAmp * 0.45 : 0;
     const sy = shakeAmp ? Math.cos(t * 89) * shakeAmp + Math.sin(t * 127) * shakeAmp * 0.45 : 0;
 
@@ -269,14 +269,14 @@ export function mixAnim(canvas, m, now, onEnd) {
 
     // 1. Baggrund: orange under rystning -> papir-riv over i klar cyan/gul når holdene splittes
     const endBg = m.myTeamId ? '#8fd3f0' : '#ffd21f';
-    if (t < 3.15) sheet(c, W, H, '#ff8a1f', t, 2);
-    else turn(c, W, H, '#ff8a1f', endBg, prog(t, 3.15, 3.45), t, 4);
+    if (t < 5.5) sheet(c, W, H, '#ff8a1f', t, 2);
+    else turn(c, W, H, '#ff8a1f', endBg, prog(t, 5.5, 6.0), t, 4);
 
     // 2. Takket rystesky bag bunken under rystefasen
-    if (t < 3.35) {
-      const grow = outBack(prog(t, 0.25, 0.85));
-      const popOut = t > 3.15 ? 1 + prog(t, 3.15, 3.35) * 0.9 : 1;
-      const alpha = t > 3.18 ? 1 - prog(t, 3.18, 3.35) : 1;
+    if (t < 5.85) {
+      const grow = outBack(prog(t, 0.4, 1.5));
+      const popOut = t > 5.5 ? 1 + prog(t, 5.5, 5.85) * 0.9 : 1;
+      const alpha = t > 5.55 ? 1 - prog(t, 5.55, 5.85) : 1;
       const r = Math.min(W, H) * 0.29 * grow * popOut;
       c.save();
       c.globalAlpha = alpha;
@@ -284,12 +284,12 @@ export function mixAnim(canvas, m, now, onEnd) {
       c.restore();
     }
 
-    // 3. Holdkort popper ind ved splittet (t >= 3.22)
+    // 3. Holdkort popper ind ved splittet (t >= 5.62)
     const boxes = layoutCards(W, H, teams, m.myTeamId);
-    if (t >= 3.22) {
+    if (t >= 5.62) {
       teams.forEach((team, ti) => {
-        const delay = (m.myTeamId && team.id === m.myTeamId) ? 0 : 0.05 + (ti % 6) * 0.045;
-        const k = prog(t, 3.22 + delay, 3.62 + delay);
+        const delay = (m.myTeamId && team.id === m.myTeamId) ? 0 : 0.08 + (ti % 6) * 0.08;
+        const k = prog(t, 5.62 + delay, 6.25 + delay);
         const sc = k > 0 ? outBack(k) : 0;
         const rot = (hash(ti * 19 + 3) - 0.5) * 0.05;
         drawCard(c, boxes[ti], team, ti, sc, rot, m.myTeamId && team.id === m.myTeamId);
@@ -297,13 +297,12 @@ export function mixAnim(canvas, m, now, onEnd) {
     }
 
     // 4. Figurerne: ind mod midten -> rystes vildt sammen -> flyver ud i deres holdkort -> jubler!
-    const gather = prog(t, 0.0, 0.85);
-    const split = prog(t, 3.20, 4.10);
+    const gather = prog(t, 0.0, 1.5);
     const baseScale = clamp(Math.min(W, H) / 720, 0.42, 0.95);
 
     // Sorter så forreste figurer i bunken veksler under rystning, og eget hold altid er forrest ved split
     const order = all.map((p, idx) => ({ p, idx })).sort((a, b) => {
-      if (t < 3.2) return Math.sin(t * 14 + a.idx * 2.1) - Math.sin(t * 14 + b.idx * 2.1);
+      if (t < 5.6) return Math.sin(t * 14 + a.idx * 2.1) - Math.sin(t * 14 + b.idx * 2.1);
       return (a.p.isMine ? 1 : 0) - (b.p.isMine ? 1 : 0);
     });
 
@@ -319,7 +318,7 @@ export function mixAnim(canvas, m, now, onEnd) {
 
       let x, y, rot = 0, sc = baseScale, state = 'party';
 
-      if (t < 0.85) {
+      if (t < 1.5) {
         // Indflyvning fra kanten af skærmen mod bunken i midten
         const e = outCubic(gather);
         const startR = Math.max(W, H) * 0.72;
@@ -332,9 +331,9 @@ export function mixAnim(canvas, m, now, onEnd) {
         y = lerp(sy0, py, e);
         rot = (1 - e) * (idx % 2 ? 1.8 : -1.8);
         state = 'party';
-      } else if (t < 3.2) {
+      } else if (t < 5.6) {
         // Rystes vildt sammen i en hvirvlende bunke i midten!
-        const r = prog(t, 0.85, 3.15);
+        const r = prog(t, 1.5, 5.5);
         const swirl = t * (5.5 + r * 9.5) + p.angle * 2.3;
         const radX = Math.min(W, H) * (0.14 - 0.045 * r) * (0.45 + 0.55 * Math.sin(t * 7 + p.seed));
         const radY = radX * 0.72;
@@ -346,8 +345,8 @@ export function mixAnim(canvas, m, now, onEnd) {
         state = 'fear';
       } else {
         // Eksplosiv flyvetur fra bunken ud i eget holdkort!
-        const delay = (p.isMine ? 0 : 0.04 + (p.ti % 5) * 0.035);
-        const fly = prog(t, 3.20 + delay, 3.92 + delay);
+        const delay = (p.isMine ? 0 : 0.07 + (p.ti % 5) * 0.065);
+        const fly = prog(t, 5.60 + delay, 6.85 + delay);
         const e = outBack(fly);
         const arc = Math.sin(clamp(fly) * Math.PI) * Math.min(W, H) * 0.14;
         const fromX = cx + Math.cos(p.angle * 2) * 30;
@@ -359,9 +358,9 @@ export function mixAnim(canvas, m, now, onEnd) {
           rot = (1 - fly) * (idx % 2 ? 2.6 : -2.6);
           state = 'party';
         } else {
-          const hop = Math.abs(Math.sin((t - 3.9) * 6.5 + p.seed)) * (box.hero ? 11 : 7);
+          const hop = Math.abs(Math.sin((t - 6.8) * 6.5 + p.seed)) * (box.hero ? 11 : 7);
           y -= hop;
-          rot = Math.sin((t - 3.9) * 4.5 + p.seed) * 0.07;
+          rot = Math.sin((t - 6.8) * 4.5 + p.seed) * 0.07;
           state = 'cheer';
         }
       }
@@ -376,7 +375,7 @@ export function mixAnim(canvas, m, now, onEnd) {
     }
 
     // 5. Rystegnister / papirflager der flyver ud fra bunken under rystning
-    if (t >= 0.9 && t < 3.2) {
+    if (t >= 1.55 && t < 5.6) {
       const f = tick(t, 12);
       for (let i = 0; i < 14; i++) {
         const a = hash(f * 17 + i) * TAU;
@@ -391,35 +390,35 @@ export function mixAnim(canvas, m, now, onEnd) {
     }
 
     // 6. Konfetti-eksplosion ved splittet + dalende aviskonfetti bagefter
-    if (t >= 3.2) {
-      burst(c, t, 3.2, cx, cy, { n: 95, seed: 27, speed: Math.min(W, H) * 0.95, g: 520, life: 2.1, size: 9, colors: [PAPER, INK, RED, '#ffd21f', '#8fd3f0', '#b9d83c'] });
-      if (t >= 3.45) bits(c, t - 3.45, W, H, m.myTeamId ? 42 : 65);
+    if (t >= 5.6) {
+      burst(c, t, 5.6, cx, cy, { n: 95, seed: 27, speed: Math.min(W, H) * 0.95, g: 520, life: 2.6, size: 9, colors: [PAPER, INK, RED, '#ffd21f', '#8fd3f0', '#b9d83c'] });
+      if (t >= 5.9) bits(c, t - 5.9, W, H, m.myTeamId ? 42 : 65);
     }
 
     // 7. Overskrift i toppen
     const topTitleY = Math.max(40, H * 0.088);
     const titleSize = Math.min(W * 0.072, H * 0.075, 58);
-    if (t < 0.85) {
+    if (t < 1.5) {
       headline(c, 'BLANDER HOLD …', cx, topTitleY, titleSize, { max: W * 0.9, bg: PAPER, fg: INK, rot: -0.015 });
-    } else if (t < 3.2) {
+    } else if (t < 5.6) {
       const wob = Math.sin(t * 28) * 0.045 * (0.4 + shakeRamp);
       headline(c, 'RYSTER POSEN!', cx, topTitleY, titleSize * (1 + shakeRamp * 0.08), { max: W * 0.9, bg: RED, fg: '#fff', rot: wob });
     } else {
-      const pop = outBack(prog(t, 3.22, 3.55));
+      const pop = outBack(prog(t, 5.62, 6.15));
       const label = m.myTeamId ? 'DIT HOLD ER KLAR!' : 'HOLDENE ER KLAR!';
       headline(c, label, cx, topTitleY, titleSize, { max: W * 0.9, bg: INK, fg: PAPER, scale: pop, rot: -0.012 });
     }
 
     // Hvidt blitz-glimt lige ved splittet
-    if (t >= 3.18 && t < 3.42) {
-      c.fillStyle = `rgba(255,255,255,${(1 - prog(t, 3.18, 3.42)) * 0.65})`;
+    if (t >= 5.58 && t < 5.95) {
+      c.fillStyle = `rgba(255,255,255,${(1 - prog(t, 5.58, 5.95)) * 0.65})`;
       c.fillRect(-50, -50, W + 100, H + 100);
     }
 
     c.restore();
 
     // Trykplade-hop ved splittet + aviskorn
-    misprint(c, W, H, t - 3.2, 1.15);
+    misprint(c, W, H, t - 5.6, 1.15);
     grain(c, W, H, t);
   });
 }
