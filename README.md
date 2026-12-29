@@ -35,13 +35,13 @@ Installationen afhænger af hvilket værktøj du bruger. Hvis du bruger flere, i
 Registrér marketplace fra dette repository:
 
 ```sh
-/plugin marketplace add nicobro98/nyt-rs-quizahoot
+/plugin marketplace add nicobro98/nytaars-quizahoot-2026
 ```
 
 Installér plugin'et:
 
 ```sh
-/plugin install nytaarsquiz@nyt-rs-quizahoot
+/plugin install nytaarsquiz@nytaars-quizahoot-2026
 ```
 
 #### Antigravity
@@ -49,7 +49,7 @@ Installér plugin'et:
 Installér som plugin direkte fra dette repository:
 
 ```sh
-agy plugin install https://github.com/nicobro98/nyt-rs-quizahoot
+agy plugin install https://github.com/nicobro98/nytaars-quizahoot-2026
 ```
 
 Kør samme kommando igen for at opdatere.
@@ -59,7 +59,7 @@ Kør samme kommando igen for at opdatere.
 - Installér udvidelsen:
 
 ```sh
-gemini extensions install https://github.com/nicobro98/nyt-rs-quizahoot
+gemini extensions install https://github.com/nicobro98/nytaars-quizahoot-2026
 ```
 
 - Opdatér senere:
@@ -73,7 +73,7 @@ gemini extensions update nytaarsquiz
 Installér skill'en direkte fra dette repository:
 
 ```sh
-npx skills add nicobro98/nyt-rs-quizahoot
+npx skills add nicobro98/nytaars-quizahoot-2026
 ```
 
 (Eller i Codex CLI / Codex App via `/plugins` når repositoryet er tilføjet som plugin-kilde.)
@@ -83,13 +83,13 @@ npx skills add nicobro98/nyt-rs-quizahoot
 - Registrér marketplace:
 
 ```sh
-copilot plugin marketplace add nicobro98/nyt-rs-quizahoot
+copilot plugin marketplace add nicobro98/nytaars-quizahoot-2026
 ```
 
 - Installér plugin'et:
 
 ```sh
-copilot plugin install nytaarsquiz@nyt-rs-quizahoot
+copilot plugin install nytaarsquiz@nytaars-quizahoot-2026
 ```
 
 ### Kør lokalt på din egen computer

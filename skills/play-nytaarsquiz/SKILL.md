@@ -2,7 +2,7 @@
 name: play-nytaarsquiz
 description: >-
   Automatically sets up, verifies, deploys if needed, and launches Nytårsquiz 2026
-  (nyt-rs-quizahoot) so the user can immediately host and play the game. Use when
+  (nytaars-quizahoot-2026) so the user can immediately host and play the game. Use when
   the user asks to "play game", "start game", "play nytårsquiz", "spil nytårsquiz",
   "start the quiz", or "launch quizahoot".
 ---
@@ -16,7 +16,7 @@ Automatically verify the live Cloudflare Workers deployment (deploying from GitH
 - Host (Gamemaster): `https://new-year-quiz.nicolaibrogaardj.workers.dev/gamemaster`
 - Players (Phones): `https://new-year-quiz.nicolaibrogaardj.workers.dev/nytår`
 - Animations Demo: `https://new-year-quiz.nicolaibrogaardj.workers.dev/spil/demo.html`
-- Repo: `https://github.com/nicobro98/nyt-rs-quizahoot`
+- Repo: `https://github.com/nicobro98/nytaars-quizahoot-2026`
 
 ## Steps
 
