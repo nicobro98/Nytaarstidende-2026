@@ -76,6 +76,20 @@ if [[ "${OPEN_SPOTIFY}" -eq 1 ]]; then
 fi
 
 open_url "${GM_URL}"
+# Placer Gamemaster-vinduet i venstre halvdel af skærmen på macOS, så Storskærm fylder højre halvdel
+if command -v osascript >/dev/null 2>&1; then
+  sleep 1
+  osascript -e '
+    tell application "Finder" to set {_x, _y, sw, sh} to bounds of window of desktop
+    set halfW to (sw / 2) as integer
+    tell application "System Events"
+      set frontApp to name of first application process whose frontmost is true
+    end tell
+    try
+      tell application frontApp to set bounds of front window to {0, 25, halfW, sh}
+    end try
+  ' >/dev/null 2>&1 || true
+fi
 
 echo "Ready!"
 echo "Gamemaster: ${GM_URL}"

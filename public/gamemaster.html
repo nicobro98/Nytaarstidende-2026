@@ -47,19 +47,25 @@ const btn = (label, m, cls = '') => `<button class="${cls}" data-m='${esc(JSON.s
 
 const music = lobbyMusic($('#present [data-do=music]'));
 let audience, channel, skipped = false;
-function present() {
+function present(silent) {
+  const sw = screen.availWidth || 1440, sh = screen.availHeight || 900;
+  const sx = screen.availLeft ?? 0, sy = screen.availTop ?? 0;
+  const half = Math.floor(sw / 2);
+  try { window.moveTo(sx, sy); window.resizeTo(half, sh); } catch {}
   if (audience && !audience.closed) {
-    if (s.big) net.send({ t: 'opts', big: false });
+    try { audience.moveTo(sx + half, sy); audience.resizeTo(sw - half, sh); } catch {}
+    if (s?.big) net.send({ t: 'opts', big: false });
     audience.focus(); return;
   }
   const id = crypto.randomUUID();
   channel?.close();
   channel = new BroadcastChannel(id);
   channel.onmessage = publish;
-  audience = window.open('/spil/skaerm#' + id, '_blank', 'popup,width=1200,height=760');
-  if (!audience) return error('Tillad pop op-vinduer, og prøv igen.');
-  if (s.big) net.send({ t: 'opts', big: false });
-  peek = null; render();
+  audience = window.open('/spil/skaerm#' + id, '_blank', `popup,left=${sx + half},top=${sy},width=${sw - half},height=${sh}`);
+  if (!audience) { if (!silent) error('Tillad pop op-vinduer, og prøv igen.'); return; }
+  try { audience.moveTo(sx + half, sy); audience.resizeTo(sw - half, sh); } catch {}
+  if (s?.big) net.send({ t: 'opts', big: false });
+  peek = null; if (s) render();
 }
 function publish() {
   if (!channel) return;
@@ -82,6 +88,7 @@ document.addEventListener('close', e => {
 }, true);
 async function newGame() {
   music.unlock();
+  present(true);
   try {
     const r = await fetch('/api/quiz/new', { method: 'POST' }); if (!r.ok) throw 0;
     room = await r.json(); localStorage.gm = JSON.stringify(room); start();
@@ -96,7 +103,7 @@ function start() {
   net?.stop(); closed = 0; trial = false;
   net = connect(room.code, () => ({ t: 'host', key: room.key }), {
     gone: m => { localStorage.removeItem('gm'); room = null; home(m.ended ? 'Spillet er afsluttet.' : 'Det gamle spil findes ikke længere.'); },
-    error, status: ok => error(ok ? '' : 'Forbinder igen …'), state: x => { s = x; render(); },
+    error, status: ok => error(ok ? '' : 'Forbinder igen …'), state: x => { s = x; if (audience && !audience.closed && s.big) net.send({ t: 'opts', big: false }); render(); },
   });
 }
 document.addEventListener('click', e => {
@@ -104,6 +111,7 @@ document.addEventListener('click', e => {
   if (b.dataset.ask) { sure = JSON.parse(b.dataset.ask); side(); return $('.sure').scrollIntoView({ block: 'center' }); }
   if (b.dataset.do === 'nosure') { sure = null; return side(); }
   if (b.dataset.m) { sure = null; if (s?.big && /"(start|next)"/.test(b.dataset.m)) peek = null; // facit må ikke hænge ved på storskærmen
+    if (/"start"/.test(b.dataset.m) && (!audience || audience.closed)) present(true);
     if (/"(next|rulesnext|evnext|evskip|announce)"/.test(b.dataset.m)) { if (Date.now() - stepAt < 700) return; stepAt = Date.now(); } // et dobbeltklik må ikke springe en sang over
     if (['next', 'goto', 'review'].includes(JSON.parse(b.dataset.m).t)) hush(); sound ??= new Sound(); return net.send(JSON.parse(b.dataset.m)); }
   const d = b.dataset.do;
