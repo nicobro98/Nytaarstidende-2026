@@ -1,7 +1,7 @@
 // Under bussen: vises, når to hold står lige, og mindst ét af dem vil have præmien alene.
 import { TAU, clamp, lerp, prog, outCubic, inCubic, inOut, outBack, hash, stage, burst, calm } from './fx.js';
 import { INK, PAPER, RED, SERIF, SANS, FIELDS, tick, cutout, put, sheet, splash, lensBlood, headline, ransom, grain, misprint, bits, amp, frontPage, spinPage } from './paper.js';
-import { P, R, O, cup, item, doll, stik, stikEvents, stikEnd } from './stik.js';
+import { P, R, O, cup, item, doll, facade, stik, stikEvents, stikEnd } from './stik.js';
 import { ild, ildEvents, ILD_END } from './ild.js';
 import { drawFrede, giantRocket, jetFlames } from './frede.js';
 
@@ -130,24 +130,24 @@ function draw(c, W, H, t, f, a, b, w, { PUSH, AIR, HIT, AFTER, THIRD, LAND, ROCK
     night(); const s = Math.min(W, H) / 210; c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 12; i++) { const q = (hash(i) + t * 1.7) % 1; c.fillRect(W * hash(i * 3), H * q, 4, H * 0.12); }
     c.save(); c.translate(mid + Math.sin(t * 3) * W * 0.08, H * 0.58); c.rotate(t * 5); c.scale(s, s); c.translate(0, 56); put(c, cup(), 5); c.restore(); top('Hvem får så præmien?', AFTER + 0.2);
   } else if (f.both && t < ROCKET) third();
-  else if (t < PAGE) { // Vinderholdet flyver væk på Krudtminister Fredes kæmperaket!
+  else if (t < PAGE) { // Vinderholdet flyver væk på Krudtminister Fredes kæmperaket forbi sommerhuset!
     night();
     const hero = f.both ? (w.length ? w : [DRIVER]) : a;
     const q = prog(t, ROCKET, PAGE);
-    const rx = lerp(-260, 420, q ** 1.05), ry = lerp(-60, -290, q) - 70 * Math.sin(q * Math.PI);
+    const rx = lerp(60, 740, q ** 1.08), ry = lerp(-985, -1045, q) - 85 * Math.sin(q * Math.PI);
     const nb = Math.floor(t / 0.45);
     for (let i = nb - 4; i <= nb; i++) {
       burst(c, t, i * 0.45, W * (0.1 + 0.8 * hash(i * 3)), H * (0.08 + 0.42 * hash(i * 7)), { n: 44, seed: i, speed: H * 0.42, g: 110, life: 1.6, size: 6, colors: [FIELDS[((i % 6) + 6) % 6], '#ffd21f', '#fff'] });
     }
-    cam(lerp(-40, 120, q), lerp(-90, -170, q), lerp(560, 680, q), () => {
-      street(c, 0);
+    cam(lerp(40, Math.min(500, rx - 50), q), lerp(-960, -985, q), lerp(520, 640, q), () => {
+      facade(c, t, hero[0].char);
       // Gnistspor bag raketten
-      for (let i = 1; i <= 16; i++) {
-        const qp = clamp(q - i * 0.016);
-        const tx = lerp(-260, 420, qp ** 1.05), ty = lerp(-60, -290, qp) - 70 * Math.sin(qp * Math.PI);
-        O(c, tx - 92 + (hash(i * 5 + tick(t, 12)) - 0.5) * 22, ty + 14 + (hash(i * 9 + tick(t, 12)) - 0.5) * 22, Math.max(2, 12 - i * 0.6), Math.max(2, 12 - i * 0.6), i % 2 ? '#ffd21f' : '#ff6a00');
+      for (let i = 1; i <= 18; i++) {
+        const qp = clamp(q - i * 0.015);
+        const tx = lerp(60, 740, qp ** 1.08), ty = lerp(-985, -1045, qp) - 85 * Math.sin(qp * Math.PI);
+        O(c, tx - 90 + (hash(i * 5 + tick(t, 12)) - 0.5) * 24, ty + 16 + (hash(i * 9 + tick(t, 12)) - 0.5) * 24, Math.max(2, 13 - i * 0.6), Math.max(2, 13 - i * 0.6), i % 2 ? '#ffd21f' : '#ff6a00');
       }
-      c.save(); c.translate(rx, ry); c.rotate(-0.22 + 0.08 * Math.sin(q * Math.PI)); c.scale(0.92, 0.92);
+      c.save(); c.translate(rx, ry); c.rotate(-0.18 + 0.1 * Math.sin(q * Math.PI)); c.scale(0.94, 0.94);
       c.save(); c.translate(-88, 0); c.rotate(Math.PI / 2); jetFlames(c, t, 0, 0, 1.15); c.restore();
       item(c, giantRocket(), 0, 0, 1.08);
       drawFrede(c, t, 46, -16, 'cheer', 0.84);
