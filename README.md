@@ -1,6 +1,6 @@
-<img src="logo.png" alt="Nytårstidende 2026" width="100%">
+<img src="logo.png?v=4" alt="Nytårstidende 2026" width="100%">
 
-![Nytårstidende 2026](banner.png)
+![Nytårstidende 2026](banner.png?v=4)
 
 En dansk musikquiz til nytårsaften. Værten styrer spillet og musikken fra en computer, og hvert hold svarer på en telefon. Sangen er et hint til en nyhed fra året. Undervejs vender overraskelseskort og hemmelige muldvarper spillet, og aftenen slutter med en animeret finale.
 
