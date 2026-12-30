@@ -11,10 +11,10 @@
 </head>
 <body class="gm">
 <div id="mast"></div>
-<div class="row" id="present" hidden><button class="main" data-do="present">Åbn storskærm ↗</button><span id="displayState">Kun mig · Flyt det nye vindue til projektoren.</span><button data-do="music">Slå ventemusik fra</button></div>
+<div class="row" id="present" hidden><button class="main" data-do="present">Åbn storskærm ↗</button><span id="displayState">Flyt det nye vindue til projektoren.</span><button data-do="music">Slå ventemusik fra</button></div>
 <p id="err" class="err" role="alert"></p>
 <div class="cols">
-  <main><div id="player"><div id="spotwrap" style="position:relative"><div id="spot"></div><div id="spotlock" hidden style="position:absolute;inset:0;z-index:3;background:rgba(255,210,31,.96);border:3px solid #141414;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center"><b>Log ind på Spotify for at afspille musik</b><span class="small">Log ind i samme browser, og genindlæs siden for fulde sange.</span><div class="row"><a style="background:#141414;color:#f4f2ec;padding:8px 14px;text-decoration:none;font-weight:800" href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener">Log ind på Spotify ↗</a><button type="button" onclick="location.reload()">Genindlæs</button><button type="button" data-do="skipspot">Fortsæt uden Spotify</button></div></div></div><div id="links"></div></div><div id="top"></div><div id="app"></div></main>
+  <main><div id="player"><div id="spotwrap" style="position:relative"><div id="spot"></div><div id="spotlock" hidden style="position:absolute;inset:0;z-index:3;background:rgba(255,210,31,.96);border:3px solid #141414;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center"><b>Log ind på Spotify for at afspille musik</b><span class="small">Log ind i samme browser, og genindlæs siden for fulde sange.</span><div class="row"><a style="background:#141414;color:#f4f2ec;padding:8px 14px;text-decoration:none;font-weight:800" href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener">Log ind på Spotify ↗</a><button type="button" onclick="location.reload()">Genindlæs</button><button type="button" data-do="skipspot">Fortsæt uden Spotify</button></div></div></div><div id="links"></div></div><div id="gmMole"></div><div id="top"></div><div id="app"></div></main>
   <aside id="side" class="small"></aside>
 </div>
 <canvas id="scene" hidden></canvas><div id="dock" hidden></div>
@@ -105,14 +105,14 @@ async function newGame() {
 }
 function home(msg) {
   music.stop(); $('#present').hidden = true; skipped = false;
-  net?.stop(); net = s = sure = null; publish(); sound?.stop(); sound = null; closeShow(); unmount($('#ev')); $('#evbar').hidden = true; evKey = peek = null; playing = null; embed(); set('#side', ''); set('#app', ''); theatre();
+  net?.stop(); net = s = sure = null; publish(); sound?.stop(); sound = null; closeShow(); unmount($('#ev')); $('#evbar').hidden = true; evKey = peek = null; playing = null; embed(); set('#gmMole', ''); set('#side', ''); set('#app', ''); theatre();
   set('#top', `<div class="field">${letters('Stop pressen!')}</div><button class="main" data-do="new">Opret nyt spil</button> <a href="/spil/demo.html">Prøv animationerne</a>`); error(msg);
 }
 function start() {
   net?.stop(); closed = 0; trial = false;
   net = connect(room.code, () => ({ t: 'host', key: room.key }), {
     gone: m => { localStorage.removeItem('gm'); room = null; home(m.ended ? 'Spillet er afsluttet.' : 'Det gamle spil findes ikke længere.'); },
-    error, status: ok => error(ok ? '' : 'Forbinder igen …'), state: x => { s = x; if (audience && !audience.closed && s.big) net.send({ t: 'opts', big: false }); render(); },
+    error, status: ok => error(ok ? '' : 'Forbinder igen …'), state: x => { s = x; if (s.big) net.send({ t: 'opts', big: false }); render(); },
   });
 }
 document.addEventListener('click', e => {
@@ -184,12 +184,32 @@ document.addEventListener('click', e => {
     dlg.querySelector('#yesSkip').onclick = () => { skipSpotify = true; dlg.close(); paint(); };
     dlg.showModal();
   }
+  if (d === 'confirm-announce') {
+    const dlg = document.createElement('dialog');
+    dlg.style.cssText = 'max-width:460px;border:4px solid #141414;background:#f4f2ec;padding:22px;box-shadow:8px 8px 0 #141414';
+    dlg.innerHTML = `<h2 style="margin-top:0;border:0;padding:0">Afslut spillet og afslør vinderne?</h2>
+      <p><b>Advarsel:</b> Spillet slutter nu, og finalen går straks i gang. Du kan ikke gå tilbage og rette svar eller spille flere sange bagefter.</p>
+      <div class="row" style="margin-top:16px">
+        <button type="button" class="main" id="yesAnnounce">Ja, afslør vinderne</button>
+        <button type="button" id="noAnnounce">Annuller</button>
+      </div>`;
+    document.body.append(dlg);
+    dlg.onclose = () => dlg.remove();
+    dlg.querySelector('#noAnnounce').onclick = () => dlg.close();
+    dlg.querySelector('#yesAnnounce').onclick = () => {
+      dlg.close();
+      if (Date.now() - stepAt < 700) return;
+      stepAt = Date.now();
+      sound ??= new Sound();
+      net.send({ t: 'announce' });
+    };
+    dlg.showModal();
+  }
   if (d === 'fullscreen') full();
   if (d === 'menu') { document.body.classList.toggle('menu'); wake(); }
 });
 document.addEventListener('change', e => {
   const x = e.target;
-  if (x.name === 'room') { peek = null; net.send({ t: 'opts', big: x.value === 'big' }); }
   if (x.name === 'til') net.send({ t: 'opts', [x.value]: x.checked });
   if (x.id === 'kort' && x.value) { net.send({ t: 'card', card: x.value }); x.value = ''; }
   if (x.dataset.ids) net.send({ t: 'toggle', on: x.checked, ids: JSON.parse(x.dataset.ids) });
@@ -534,7 +554,7 @@ function paint() {
   }
   playing = null; embed(); songKey = null;
   const seen = s.order.filter(i => s.seen.includes(i));
-  set('#top', `${s.big ? `<p>${peekBtn()}</p>` : ''}<h1>Gennemgang</h1><p>Her er alle spørgsmål og svar.</p>${s.pending ? btn('Vis de sidste afsløringer', { t: 'announce' }, 'main big') : s.moleEnd ? btn('Afslør muldvarpen', { t: 'announce' }, 'main big') : btn('Announce winners', { t: 'announce' }, 'main big')}`);
+  set('#top', `${s.big ? `<p>${peekBtn()}</p>` : ''}<h1>Gennemgang</h1><p>Her er alle spørgsmål og svar.</p>${s.pending ? btn('Vis de sidste afsløringer', { t: 'announce' }, 'main big') : s.moleEnd ? btn('Afslør muldvarpen', { t: 'announce' }, 'main big') : '<button class="main big" data-do="confirm-announce">Announce winners</button>'}`);
   set('#app', seen.map((id, i) => `<h2>${i + 1}. ${esc(news(id).news)}</h2><p class="muted">${esc(news(id).cat)}${news(id).sub ? ' · ' + esc(news(id).sub) : ''} · ${esc(news(id).ask)} · ${esc(news(id).song.title + ' – ' + news(id).song.artist)}</p>${table(id)}`).join(''));
 }
 
@@ -544,17 +564,17 @@ function results() {
   set('#app', `<h2>Stilling</h2><table>${f.teams.map(t => `<tr><td>${f.teams.findIndex(x => x.score === t.score) + 1}</td><td>${icons(t)} ${esc(t.name)}</td><td>${points(t.score)}</td></tr>`).join('')}</table>`);
 }
 
-const screenBox = () => `<fieldset class="room"><legend>Hvem kan se denne skærm?</legend><label class="line"><input type="radio" name="room" value="big" ${s.big ? 'checked' : ''}> <b>Vis på denne skærm.</b> Point vises aldrig, og facit er skjult, til du trykker Vis.</label><label class="line"><input type="radio" name="room" value="me" ${s.big ? '' : 'checked'}> <b>Kun mig.</b> Styr spillet her, og åbn storskærmen i et separat vindue.</label></fieldset>`;
 const mixButton = () => '';
-const roomBox = () => screenBox() + `<fieldset class="room"><legend>Hvad skal med?</legend><label class="line"><input type="checkbox" name="til" value="kort" ${s.kort ? 'checked' : ''}> <b>Kort.</b> Op til 11 overraskelseskort i løbet af quizzen. Kort, der kræver flere på holdet, springes over, hvis alle spiller alene.</label><label class="line"><input type="checkbox" name="til" value="muld" ${s.muld ? 'checked' : ''}> <b>Muldvarpen.</b> Et hemmeligt hold med et hemmeligt ord (+250 point pr. gang).</label><label class="line"><input type="checkbox" name="til" value="stik" ${s.stik ? 'checked' : ''}> <b>Rygstik.</b> Vinderne kan til sidst stikke deres hold i ryggen og løbe med præmien.</label><p class="muted">Slå det hele fra for en ren musikquiz.</p></fieldset><fieldset class="room"><legend>Prøv animationerne</legend><div class="row">${Object.entries(TRIALS).map(([k, n]) => `<button data-do="stik" data-k="${k}">${n}</button>`).join('')}</div><p class="muted">Kun på denne skærm. Holdene mærker det ikke.</p></fieldset>`;
+const roomBox = () => `<fieldset class="room"><legend>Hvad skal med?</legend><label class="line"><input type="checkbox" name="til" value="kort" ${s.kort ? 'checked' : ''}> <b>Kort.</b> Op til 11 overraskelseskort i løbet af quizzen. Kort, der kræver flere på holdet, springes over, hvis alle spiller alene.</label><label class="line"><input type="checkbox" name="til" value="muld" ${s.muld ? 'checked' : ''}> <b>Muldvarpen.</b> Et hemmeligt hold med et hemmeligt ord (+250 point pr. gang).</label><label class="line"><input type="checkbox" name="til" value="stik" ${s.stik ? 'checked' : ''}> <b>Rygstik.</b> Vinderne kan til sidst stikke deres hold i ryggen og løbe med præmien.</label><p class="muted">Slå det hele fra for en ren musikquiz.</p></fieldset><fieldset class="room"><legend>Prøv animationerne</legend><div class="row">${Object.entries(TRIALS).map(([k, n]) => `<button data-do="stik" data-k="${k}">${n}</button>`).join('')}</div><p class="muted">Kun på denne skærm. Holdene mærker det ikke.</p></fieldset>`;
 const moleBox = () => {
-  if (!s.mole || noPts() || !['ready', 'q'].includes(s.phase)) return '';
-  const m = s.mole;
-  return `<fieldset class="room" style="border:2px solid #141414;padding:10px 12px;background:#fff9db"><legend>Muldvarp (kun dig)</legend><p style="margin:0 0 6px"><b>Hold:</b> ${esc(m.teamName)}<br><b>Hemmeligt ord:</b> <span style="background:#ffd21f;padding:1px 6px;font-weight:800">"${esc(m.word)}"</span><br><b>Pulje:</b> ${points(m.pts)} point (${m.n}/${m.max})${m.open && !m.solved && !m.paid ? `<br><b>Anklager:</b> ${m.votes}/${m.voters} hold (flertal: ${m.need})` : ''}${m.solved || m.paid ? ' · <b>Afsløret!</b>' : ''}</p>${m.solved || m.paid ? '' : `<div class="row">${btn('+250 point (ord sagt)', { t: 'mole' }, 'main')}${m.n > 0 ? btn('−250', { t: 'moleminus' }) : ''}${btn('Afslør muldvarpen', { t: 'moleexpose' })}</div>`}</fieldset>`;
+  if (!s?.mole || noPts() || !['ready', 'q', 'review'].includes(s.phase)) return '';
+  const m = s.mole, mt = s.teams.find(t => t.id === m.team);
+  return `<fieldset class="room" style="border:3px solid #141414;padding:10px 14px;margin:10px 0;background:#fff9db;box-shadow:4px 4px 0 #141414"><legend style="font-weight:900;background:#141414;color:#ffd21f;padding:2px 8px">Muldvarpen (kun for GM)</legend><p style="margin:4px 0 8px"><b>Muldvarp:</b> ${mt ? icons(mt) + ' ' : ''}${esc(m.teamName)} &nbsp;·&nbsp; <b>Hemmeligt ord:</b> <span style="background:#ffd21f;border:2px solid #141414;padding:1px 8px;font-weight:900">"${esc(m.word)}"</span><br><span class="small"><b>Pulje:</b> ${points(m.pts)} point (${m.n}/${m.max})${m.open && !m.solved && !m.paid ? ` · <b>Anklager:</b> ${m.votes}/${m.voters} hold (flertal: ${m.need})` : ''}${m.solved || m.paid ? ' · <b>Afsløret!</b>' : ''}</span></p>${m.solved || m.paid ? '' : `<div class="row small">${btn('+250 (ord sagt)', { t: 'mole' }, 'main')}${m.n > 0 ? btn('−250', { t: 'moleminus' }) : ''}${btn('Afslør muldvarpen', { t: 'moleexpose' })}</div>`}</fieldset>`;
 };
 function side() {
+  set('#gmMole', moleBox());
   if ($('#side').contains(document.activeElement) && document.activeElement.tagName === 'SELECT') document.activeElement.blur();
-  set('#side', `${sure ? `<div class="sure"><p><b>${esc(sure.text)}</b></p>${btn(sure.yes ?? 'Ja', sure.m, 'main')} <button data-do="nosure">${sure.yes ? 'Nej, spil videre' : 'Nej'}</button></div>` : ''}${moleBox()}${onStage() && s.phase === 'lobby' ? roomBox() + '<p><button data-do="peek">Vælg sange (viser nyhederne)</button></p>' : ''}${['ready', 'q', 'review'].includes(s.phase) ? screenBox() : ''}<h2>${s.individual && !s.mixed ? 'Spillere' : 'Hold'} (${s.teams.length})</h2>${s.individual && s.phase === 'lobby' ? '<p>Én telefon pr. spiller. Holdene blandes automatisk, når du trykker Start spillet.</p>' : ''}<p class="muted">${s.big ? 'Point er skjult på storskærm.' : 'Holdene ser kun deres egne point.'}</p>${s.teams.map(t => `<div><p><b>${esc(t.name)}</b> ${t.online ? '' : '<span class="err">offline</span>'} ${noPts() ? '' : '· ' + points(s.scores[t.id].score)} ${s.phase === 'final' ? '' : `<button data-ask='${esc(JSON.stringify({ m: { t: 'kick', team: t.id }, text: `Fjern holdet ${t.name}? Dets svar og point forsvinder.` }))}'>Fjern</button>`}</p>
+  set('#side', `${sure ? `<div class="sure"><p><b>${esc(sure.text)}</b></p>${btn(sure.yes ?? 'Ja', sure.m, 'main')} <button data-do="nosure">${sure.yes ? 'Nej, spil videre' : 'Nej'}</button></div>` : ''}${onStage() && s.phase === 'lobby' ? roomBox() + '<p><button data-do="peek">Vælg sange (viser nyhederne)</button></p>' : ''}<h2>${s.individual && !s.mixed ? 'Spillere' : 'Hold'} (${s.teams.length})</h2>${s.individual && s.phase === 'lobby' ? '<p>Én telefon pr. spiller. Holdene blandes automatisk, når du trykker Start spillet.</p>' : ''}<p class="muted">${s.big ? 'Point er skjult på storskærm.' : 'Holdene ser kun deres egne point.'}</p>${s.teams.map(t => `<div><p><b>${esc(t.name)}</b> ${t.online ? '' : '<span class="err">offline</span>'} ${noPts() ? '' : '· ' + points(s.scores[t.id].score)} ${s.phase === 'final' ? '' : `<button data-ask='${esc(JSON.stringify({ m: { t: 'kick', team: t.id }, text: `Fjern holdet ${t.name}? Dets svar og point forsvinder.` }))}'>Fjern</button>`}</p>
     ${t.members.map(m => `<div class="row">${ico(m.char)} ${esc(m.name)} ${s.individual && s.phase !== 'final' && !s.connected.includes(m.id) ? s.reopen.includes(m.id) ? 'Venter på ny telefon' : btn('Ny telefon', { t: 'reopen', team: m.id }) : ''} ${s.phase !== 'final' ? `<select data-member="${m.id}" aria-label="Skift hold for ${esc(m.name)}"><option value="">Skift hold …</option>${s.teams.filter(o => o !== t).map(o => `<option value="move:${o.id}">Flyt til ${esc(o.name)}</option>` + o.members.map(q => `<option value="swap:${q.id}">Byt med ${esc(q.name)}</option>`).join('')).join('')}<option value="leave:">Går hjem</option></select>` : ''}</div>`).join('')}</div>`).join('') || '<p>Venter på spillere …</p>'}
     ${s.phase === 'q' && !hidden() ? `<h2>Gå tilbage til</h2>${s.order.map((id, i) => s.seen.includes(id) && i !== s.cur ? btn(`${i + 1}. ${esc(s.songs.find(x => x.id === id).news)}`, { t: 'goto', i }) : '').join(' ')}<p>${btn('Stop her og gå til gennemgang', { t: 'review' })}</p>` : ''}
     ${onStage() && s.phase === 'q' && s.deck.length ? `<h2>Kort</h2><select id="kort" aria-label="Udløs et kort nu"><option value="">Udløs et kort …</option>${s.deck.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>` : ''}${onStage() && s.phase === 'q' ? `<p>${btn('Stop her og gå til gennemgang', { t: 'review' })}</p>` : ''}
@@ -571,13 +591,13 @@ function theatre() {
   const on = onStage() && !s.ev && ['lobby', 'ready', 'q', 'review'].includes(s.phase); document.body.classList.toggle('scene', on); $('main').inert = on; $('#scene').hidden = $('#dock').hidden = !on;
   if (!on) { stopScene?.(); stopScene = null; return; }
   stopScene ??= scene($('#scene'), look, () => s?.phase === 'q' && !s.ev && document.querySelector('#dock [data-do=play]')?.click());
-  const q = s.phase === 'q', main = q && s.quiz && s.open ? btn('Vis svaret', { t: 'close' }, 'main go') : q ? btn(s.n === s.total ? 'Til gennemgang' : 'Næste sang', { t: 'next' }, 'main go') : s.phase === 'ready' ? btn('Første sang', { t: 'next' }, 'main go') : s.phase === 'lobby' ? btn(`Start spillet (${s.songs.length - s.off.length} sange)`, { t: 'start' }, 'main') : btn(s.pending ? 'Vis de sidste afsløringer' : s.moleEnd ? 'Afslør muldvarpen' : 'Announce winners', { t: 'announce' }, 'main');
+  const q = s.phase === 'q', main = q && s.quiz && s.open ? btn('Vis svaret', { t: 'close' }, 'main go') : q ? btn(s.n === s.total ? 'Til gennemgang' : 'Næste sang', { t: 'next' }, 'main go') : s.phase === 'ready' ? btn('Første sang', { t: 'next' }, 'main go') : s.phase === 'lobby' ? btn(`Start spillet (${s.songs.length - s.off.length} sange)`, { t: 'start' }, 'main') : s.pending ? btn('Vis de sidste afsløringer', { t: 'announce' }, 'main') : s.moleEnd ? btn('Afslør muldvarpen', { t: 'announce' }, 'main') : '<button class="main" data-do="confirm-announce">Announce winners</button>';
   set('#dock', `${s.phase === 'lobby' ? mixButton() : ''}${q ? '<button data-do="play"></button><button data-do="zero">Fra starten</button>'  : ''}${s.undo ? btn('Fortryd', { t: 'undo' }) : ''}${q || s.phase === 'review' ? `<button data-do="peek">${q ? 'Vis facit' : 'Ret svarene'}</button>` : ''}<button data-do="present">Åbn storskærm ↗</button><button data-do="menu">${s.phase === 'lobby' ? 'Hold og indstillinger' : s.kort ? 'Hold og kort' : 'Hold'}</button><button data-do="fullscreen">Fuldskærm</button>${main}`); label();
 }
 function wake() { document.body.classList.remove('rest'); clearTimeout(idle); idle = setTimeout(() => { if (isPlaying && !document.body.classList.contains('menu')) document.body.classList.add('rest'); else wake(); }, 3500); }
 addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wake();
 document.addEventListener('keydown', e => { // mellemrum: musik, højre pil: videre, F: fuldskærm
-  if (document.querySelector('.quiz-intro[open]')) return;
+  if (document.querySelector('dialog[open]')) return;
   if (!s || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, select, textarea')) return;
   const hit = q => { const b = document.querySelector(q); if (!b) return; e.preventDefault(); b.click(); };
   if (e.key === 'f' || e.key === 'F') full();
