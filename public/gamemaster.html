@@ -7,7 +7,7 @@
 <title>Gamemaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&family=Gloock&family=Libre+Franklin:wght@400..900&family=UnifrakturCook:wght@700&display=swap">
 <link rel="stylesheet" href="/spil/style.css">
-<style>#player.off{height:0;overflow:hidden;opacity:0;pointer-events:none;margin:0}#player.cutscene{position:fixed;left:16px;bottom:16px;width:min(360px,calc(100vw - 180px));z-index:6;background:#141414;border:3px solid #ffd21f;padding:6px;box-shadow:6px 6px 0 rgba(0,0,0,.45)}#player.cutscene #links{display:none}</style>
+<style>#player.off{height:0;overflow:hidden;opacity:0;pointer-events:none;margin:0}</style>
 </head>
 <body class="gm">
 <div id="mast"></div>
@@ -87,7 +87,7 @@ function publish() {
   $('#displayState').textContent = 'Storskærmen er åben · Lyden kommer herfra';
   const view = look();
   if (s.open) { delete view.news; delete view.song; }
-  channel.postMessage({ ...view, ev: s.ev, final: s.final, results: closed === s.final?.at,
+  channel.postMessage({ ...view, ev: s.ev, final: s.final, results: closed === s.final?.at, trial: trial?.send ?? null,
     mixAt: s.mixAt, introAt: s.introAt, cardsOn: s.cardsOn, moleOn: s.moleOn, trends: s.trends, stikOn: s.stikOn,
     teamPlay: s.teamPlay, multipleTeams: s.multipleTeams, skipIntro: skipped, molePing: s.molePing });
 }
@@ -157,16 +157,22 @@ document.addEventListener('click', e => {
     } else if (Date.now() >= loading) { file.seek(0); file.play(); }
   }
   if (d === 'closeshow') { closed = s.final.at; closeShow(); render(); }
-  if (d === 'stik') { // prøve fra lobbyen eller genudsendelse. Kun på denne skærm
-    const at = net.now() + 300, old = s.phase === 'final' && s.final.stabs?.at(+b.dataset.i), f = old ? { ...old, at } : null, k = b.dataset.k, x = f ? { at, run: (c, now, end) => sceneRun(c, f, now, end), events: sceneEvents(f) } : trialOf(k, at);
+  if (d === 'stik') { // prøve fra lobbyen eller genudsendelse
+    const at = net.now() + 300, old = s.phase === 'final' && s.final.stabs?.at(+b.dataset.i), f = old ? { ...old, at } : null, k = b.dataset.k, x = f ? { at, run: (c, now, end) => sceneRun(c, f, now, end), events: sceneEvents(f), send: f } : { ...trialOf(k, at), send: { trial: k, at } };
     const isCutscene = !!f || ['ild', 'bus', 'begge', 'stik', 'stik3'].includes(k);
     trial = x;
-    openShow('k' + at, c => x.run(c, net.now, () => setTimeout(() => { if (trial === x) { trial = false; closeShow(); render(); } })), x.events, at);
     if (isCutscene) {
-      if (sound?.vol) sound.vol.gain.value = 0.22;
+      if (!audience || audience.closed) present(true);
+      closeShow();
       playing = FINAL_CUTSCENE_SONG; embed();
-    } else hush();
-    set('#bar', `${isCutscene ? '<button data-do="play"></button>' : ''}<button data-do="nostik">Luk</button>`); label();
+      set('#top', `<h1>Animation kører på storskærmen</h1><p class="big"><b>DJ Khaled – All I Do Is Win</b> spiller herfra, mens animationen vises på storskærmen.</p><div class="row"><button class="main" data-do="nostik">Stop prøve</button></div>`);
+      set('#app', '');
+      publish();
+    } else {
+      openShow('k' + at, c => x.run(c, net.now, () => setTimeout(() => { if (trial === x) { trial = false; closeShow(); render(); } })), x.events, at);
+      hush();
+      set('#bar', '<button data-do="nostik">Luk</button>'); label();
+    }
   }
   if (d === 'nostik') { trial = false; closeShow(); render(); }
   if (d === 'skipspot') {
@@ -398,9 +404,7 @@ const label = () => { if (isPlaying) music.finish(); for (const b of document.qu
 function hush() { if (isPlaying || wantPlay || waiting) { resetProgress(); was = true; wantPlay = false; isPlaying = false; pauseSpot(); label(); } } // værten går videre: stop musikken med det samme
 function embed() {
   const id = playing, show = !!(id && canPlay());
-  const inCutscene = show && id === FINAL_CUTSCENE_SONG && !$('#show').hidden;
   $('#player').classList.toggle('off', !show);
-  $('#player').classList.toggle('cutscene', inCutscene);
   if (!show) { if (isPlaying || waiting) pauseSpot(); resetProgress(); isPlaying = resume = was = wantPlay = false; spotUri = ''; set('#links', ''); return; }
   const next = isFile(id) ? file : spotify; if (spot !== next) { pauseSpot(); spot = next; }
   if (spot && spotUri !== id) {
@@ -474,24 +478,27 @@ function paint() {
   if (trial) { if (s.phase === 'lobby' || s.phase === 'final') return side(); trial = false; }
   side(); if (event()) return;
   if (s.phase === 'final') {
-    const st = f => f.stabs?.find(x => net.now() < x.at + sceneEnd(x) * 1000), stab = st(s.final); // bus og rygstik vises før resultatet
+    closeShow();
+    playing = FINAL_CUTSCENE_SONG; embed();
+    const st = f => f.stabs?.find(x => net.now() < x.at + sceneEnd(x) * 1000), stab = st(s.final); // bus og rygstik vises på storskærmen
     if (stab) {
       closed = s.final.at;
-      openShow('k' + stab.at, c => sceneRun(c, stab, net.now, () => setTimeout(render)), sceneEvents(stab), stab.at);
-      if (sound?.vol) sound.vol.gain.value = 0.22;
-      playing = FINAL_CUTSCENE_SONG; embed();
-      set('#bar', '<button data-do="play"></button>'); label();
+      const leftMs = Math.max(250, stab.at + sceneEnd(stab) * 1000 - net.now() + 150);
+      clearTimeout(paint.ft); paint.ft = setTimeout(render, leftMs);
+      set('#top', `<h1>Finale-animation kører på storskærmen!</h1><p class="big"><b>DJ Khaled – All I Do Is Win</b> spiller herfra, mens animationen vises på storskærmen.</p>`);
+      set('#app', '');
       return;
     }
     const over = net.now() > s.final.at + FINALE_END * 1000;
     if (closed !== s.final.at) {
-      playing = null; embed();
-      openShow('f' + s.final.at, c => finale(c, s.final, net.now, () => setTimeout(render)), finaleEvents(s.final), s.final.at);
-      set('#bar', over ? '<button data-do="closeshow" class="main">Vis resultater</button>' : '');
-      if (!over) return;
+      if (!over) {
+        const leftMs = Math.max(250, s.final.at + FINALE_END * 1000 - net.now() + 150);
+        clearTimeout(paint.ft); paint.ft = setTimeout(render, leftMs);
+      }
+      set('#top', `<h1>Finalen kører på storskærmen!</h1><p class="big"><b>DJ Khaled – All I Do Is Win</b> spiller herfra, mens vinderne afsløres på storskærmen.</p><div class="row">${over ? '<button data-do="closeshow" class="main big">Vis resultater på storskærmen</button>' : '<button data-do="closeshow">Spring til resultater</button>'}</div>`);
+      set('#app', '');
+      return;
     }
-    if (showKey?.[0] === 'k') closeShow();
-    playing = s.final.stage === 'done' ? WINNER_SONG : null; embed();
     return results();
   }
   if (s.phase !== 'ready') closeShow();
