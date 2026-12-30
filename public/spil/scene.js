@@ -77,11 +77,32 @@ export function scene(canvas, get, tap) { // get(): se storskærmen i gamemaster
     const body = floor - top - (heads ? H * tall : 0);
     if (s.phase === 'lobby') {
       if (link !== s.join || !grid) { link = s.join; grid = qr(link); }
-      const q = grid ? Math.min(body * 0.74, W * 0.26) : 0, left = grid ? (W - q) / 2 - W * 0.02 : mid, y = top + body * 0.5, max = W - q - W * 0.13;
-      headline(c, 'Spilkode', left, y - body * 0.32, body * 0.095, { max, bg: INK, fg: PAPER, rot: -0.02, scale: outBack(prog(d, 0.3, 0.7)) });
-      ransom(c, s.code, left, y + body * 0.03, body * 0.42, d - 0.5, { max, seed: 5 });
-      headline(c, heads ? s.waiting ? `${heads} tilmeldt` : `${s.teams.length} hold er klar` : 'Venter på spillere', left, y + body * 0.36, body * 0.1, { max, rot: 0.012, scale: outBack(prog(d, 1.1, 1.5)) });
-      if (grid) { c.save(); c.translate(W - q / 2 - W * 0.06, y); c.rotate(0.035 + Math.sin(tick(t, 3)) * 0.006); const z = outBack(prog(d, 0.8, 1.3)); c.scale(z, z); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-q / 2 + 9, -q / 2 + 11, q, q * 1.14); c.fillStyle = '#fff'; c.fillRect(-q / 2, -q / 2, q, q * 1.14); const margin = 4, p = q / (grid.length + 2 * margin); c.fillStyle = INK; grid.forEach((row, i) => row.forEach((on, j) => { if (on) c.fillRect(-q / 2 + (j + margin) * p, -q / 2 + (i + margin) * p, p + 0.4, p + 0.4); })); c.font = `900 ${q * 0.075}px ${SANS}`; c.textAlign = 'center'; c.fillText('Scan og vær med', 0, q * 0.55); c.restore(); }
+      const q = grid ? Math.min(body * 0.74, W * 0.34) : 0, left = grid ? (W - q) / 2 - W * 0.03 : mid, y = top + body * 0.5, max = W - q - W * 0.13;
+      const shortUrl = (s.join || '').replace(/^https?:\/\//, '').replace(/\/nytaar\?k=.*/, '/nytår');
+      headline(c, 'Spilkode', left, y - body * 0.34, body * 0.09, { max, bg: INK, fg: PAPER, rot: -0.02, scale: outBack(prog(d, 0.3, 0.7)) });
+      ransom(c, s.code, left, y - body * 0.04, body * 0.38, d - 0.5, { max, seed: 5 });
+      if (shortUrl) headline(c, shortUrl, left, y + body * 0.21, Math.min(body * 0.068, 38 * u0), { max, bg: '#fff', fg: INK, font: SANS, weight: 800, rot: 0, scale: outBack(prog(d, 0.85, 1.25)) });
+      headline(c, heads ? s.waiting ? `${heads} tilmeldt` : `${s.teams.length} hold er klar` : 'Venter på spillere', left, y + body * 0.37, body * 0.09, { max, rot: 0.012, scale: outBack(prog(d, 1.1, 1.5)) });
+      if (grid) {
+        c.save(); c.translate(Math.round(W - q / 2 - W * 0.05), Math.round(y));
+        const z = outBack(prog(d, 0.7, 1.15)); c.scale(z, z);
+        const hBox = q * 1.13;
+        c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-q / 2 + 9, -hBox / 2 + 11, q, hBox);
+        c.fillStyle = '#fff'; c.fillRect(-q / 2, -hBox / 2, q, hBox);
+        c.strokeStyle = INK; c.lineWidth = 4; c.strokeRect(-q / 2, -hBox / 2, q, hBox);
+        const margin = 4, totalM = grid.length + 2 * margin, p = q / totalM;
+        const x0 = -q / 2, y0q = -hBox / 2;
+        c.fillStyle = '#000';
+        grid.forEach((row, i) => row.forEach((on, j) => {
+          if (!on) return;
+          const px0 = Math.round(x0 + (j + margin) * p), px1 = Math.round(x0 + (j + margin + 1) * p);
+          const py0 = Math.round(y0q + (i + margin) * p), py1 = Math.round(y0q + (i + margin + 1) * p);
+          c.fillRect(px0, py0, px1 - px0, py1 - py0);
+        }));
+        c.fillStyle = INK; c.font = `900 ${Math.max(14, q * 0.072)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('Scan med kameraet', 0, hBox / 2 - q * 0.068);
+        c.restore();
+      }
     } else if (s.quiz) { // overskrift, fire svar og nedtælling. Sang og nyhed først ved afsløringen
       const z = s.quiz, over = z.right !== undefined, y0 = top + body * 0.268, big = Math.min(body * 0.118, 80 * u0), left = clamp(z.ends ? z.ends - s.now : z.left, 0, z.len), sec = Math.ceil(left / 1000);
       if (over && !shownAt) shownAt = t; if (!over) shownAt = 0; const e = shownAt ? t - shownAt : 0, pop = over ? outBack(prog(e, 0.5, 0.8)) : outBack(prog(d, 0.45, 0.75)), hx = W * 0.335, hm = W * 0.56, say = over ? s.news : s.ask;

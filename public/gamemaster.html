@@ -32,6 +32,7 @@ import { Sound } from '/spil/fx.js';
 import { draw as cardDraw, cardEvents } from '/spil/kort.js';
 import { mount, unmount, sounds } from '/spil/ev.js';
 import { ico } from '/spil/paper.js';
+import { qr } from '/spil/qr.js';
 import { scene } from '/spil/scene.js';
 import { moleFx } from '/spil/molefx.js';
 import { raket, raketEvents } from '/spil/raket.js';
@@ -71,7 +72,11 @@ function present(silent) {
   channel = new BroadcastChannel(id);
   channel.onmessage = publish;
   audience = window.open('/spil/skaerm#' + id, '_blank', `popup,left=${sx + half},top=${sy},width=${sw - half},height=${sh}`);
-  if (!audience) { if (!silent) error('Tillad pop op-vinduer, og prøv igen.'); return; }
+  if (!audience) {
+    $('#displayState').textContent = 'Pop-up blokeret – klik på Åbn storskærm ↗';
+    if (!silent) error('Tillad pop op-vinduer, og prøv igen.');
+    return;
+  }
   try { audience.moveTo(sx + half, sy); audience.resizeTo(sw - half, sh); } catch {}
   if (s?.big) net.send({ t: 'opts', big: false });
   peek = null; if (s) render();
@@ -126,6 +131,10 @@ document.addEventListener('click', e => {
   const d = b.dataset.do;
   if (d === 'new') newGame();
   if (d === 'present') present();
+  if (d === 'copylink' && s?.code) {
+    const url = `${location.origin}/nytaar?k=${s.code}`;
+    navigator.clipboard?.writeText(url).then(() => { b.textContent = 'Kopieret ✓'; setTimeout(() => { b.textContent = 'Kopiér spiller-link'; }, 2000); }).catch(() => {});
+  }
   if (d === 'music') music.toggle();
   if (d === 'peek') { peek = hidden(); render(); }
   if (d === 'play' && spot) {
@@ -516,7 +525,12 @@ function paint() {
       : `<div style="background:#ffd21f;border:3px solid #141414;padding:10px 12px;margin:10px 0"><b>Start musikken før spillet:</b> <a href="https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F" target="_blank" rel="noopener"><b>Log ind på Spotify ↗</b></a> og tryk <b>Play</b> på <i>Opus</i> herover. <button type="button" data-do="skipspot" class="small" style="margin-left:8px">Fortsæt uden Spotify</button></div>`;
     const canStart = spotifyVerified || skipSpotify;
     const startBtn = `<button class="main" data-m='${esc(JSON.stringify({ t: 'start' }))}' ${canStart ? '' : 'disabled title="Få først Eric Prydz – Opus til at spille på Spotify (eller tryk Fortsæt uden Spotify)"'}>Start spillet (${on} sange)</button>`;
-    set('#top', `<p>Spilkode</p><div class="field">${letters(s.code)}</div>${spotBox}<div class="row">${mixButton()}${startBtn}<a href="/spil/demo.html" target="_blank">Prøv animationerne</a></div>${onStage() ? '' : roomBox()}`);
+    const joinUrl = `${location.origin}/nytaar?k=${s.code}`;
+    const shortJoin = `${location.host}/nytår`;
+    const g = qr(joinUrl);
+    const qrHtml = g ? `<svg width="148" height="148" viewBox="0 0 ${g.length + 8} ${g.length + 8}" shape-rendering="crispEdges" style="background:#fff;border:3px solid #141414;flex:none;display:block" aria-label="QR-kode til spillet"><rect width="100%" height="100%" fill="#fff"/>${g.map((row, r) => row.map((on, c) => on ? `<rect x="${c + 4}" y="${r + 4}" width="1" height="1" fill="#000"/>` : '').join('')).join('')}</svg>` : '';
+    const joinBox = `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#fff;border:3px solid #141414;padding:12px 14px;margin:10px 0;box-shadow:4px 4px 0 #141414">${qrHtml}<div style="flex:1;min-width:200px"><p style="margin:0 0 4px"><b>Spiller-link (uden QR):</b></p><p style="margin:0 0 6px;word-break:break-all"><a href="${esc(joinUrl)}" target="_blank" rel="noopener"><b>${esc(joinUrl)}</b></a></p><p class="small" style="margin:0 0 8px">Eller gå ind på <b>${esc(shortJoin)}</b> og skriv koden <b>${esc(s.code)}</b>.</p><button type="button" data-do="copylink">Kopiér spiller-link</button></div></div>`;
+    set('#top', `<p>Spilkode</p><div class="field">${letters(s.code)}</div>${joinBox}${spotBox}<div class="row">${mixButton()}${startBtn}<a href="/spil/demo.html" target="_blank">Prøv animationerne</a></div>${onStage() ? '' : roomBox()}`);
     if (hidden()) { set('#app', `<p>${peekBtn()}</p>`); return; }
     const openCats = [...document.querySelectorAll('#app details')].map(d => d.open);
     set('#app', `<div class="row">${s.big ? peekBtn() : ''}</div><h2>Nyheder med i spillet</h2>` + cats.map(c => {
