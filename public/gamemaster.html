@@ -414,7 +414,7 @@ function embed() {
     isPlaying = started = was = retriedStart = false; opusStartedAt = 0;
     seekTo = (id === OPUS_SONG || id === FINAL_CUTSCENE_SONG) ? 0 : (s.songs.find(x => x.song.src === id)?.song.start ?? 0);
     loading = Date.now() + 4000;
-    wantPlay = !s.ev;
+    wantPlay = !s.ev && id !== FINAL_CUTSCENE_SONG;
     if (spot === spotify) {
       if (wantPlay) { waiting = true; watchProgress(10000); }
       if (loadedSpotUri === id) {
