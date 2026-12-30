@@ -63,19 +63,23 @@ copilot plugin install nytaarsquiz@Nytaarstidende-2026
 
 Start altid med at teste din Cloudflare-opsætning. Har du ikke en Cloudflare-konto endnu, kan du oprette en gratis på [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) og aktivere dit gratis `workers.dev`-subdomæne under **Workers & Pages**.
 
-Kør fra projektmappen med Node.js (v20+) og Bash. Erstat `DIT_KONTO_ID` med ID'et på din personlige konto fra listen:
+Hent repoet ned lokalt med Git, Node.js (v20+) og Bash, og erstat `DIT_KONTO_ID` med ID'et på din personlige konto fra listen:
 
 ```sh
-# 1. Tjek om Cloudflare allerede er sat op
+# 1. Hent projektet ned på din computer
+git clone https://github.com/nicobro98/Nytaarstidende-2026.git
+cd Nytaarstidende-2026
+
+# 2. Tjek om Cloudflare allerede er sat op
 bash skills/play-nytaarsquiz/scripts/check-cloudflare.sh
 
-# 2. Hvis ikke logget ind endnu:
+# 3. Hvis ikke logget ind endnu:
 npx --yes wrangler login
 
-# 3. Test konto + Worker-konfiguration (dry-run)
+# 4. Test konto + Worker-konfiguration (dry-run)
 bash skills/play-nytaarsquiz/scripts/check-cloudflare.sh --account DIT_KONTO_ID
 
-# 4. Udgiv og start spillet (åbner automatisk Spotify + /gamemaster i browseren)
+# 5. Udgiv og start spillet (åbner automatisk Spotify + /gamemaster i browseren)
 bash skills/play-nytaarsquiz/scripts/launch.sh --account DIT_KONTO_ID
 ```
 
