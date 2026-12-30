@@ -561,7 +561,8 @@ function paint() {
   }
   playing = null; embed(); songKey = null;
   const seen = s.order.filter(i => s.seen.includes(i));
-  set('#top', `${s.big ? `<p>${peekBtn()}</p>` : ''}<h1>Gennemgang</h1><p>Her er alle spørgsmål og svar.</p>${s.pending ? btn('Vis de sidste afsløringer', { t: 'announce' }, 'main big') : s.moleEnd ? btn('Afslør muldvarpen', { t: 'announce' }, 'main big') : '<button class="main big" data-do="confirm-announce">Announce winners</button>'}`);
+  const moleEndLabel = !s.mole ? 'Afslør muldvarpen' : s.mole.round < 2 ? 'Start sidste muldvarpe-gætterunde' : s.mole.open ? `Afslut gætterunde (${s.mole.votes}/${s.mole.voters} stemt)` : 'Afslør muldvarpen';
+  set('#top', `${s.big ? `<p>${peekBtn()}</p>` : ''}<h1>Gennemgang</h1><p>Her er alle spørgsmål og svar.</p>${s.pending ? btn('Vis de sidste afsløringer', { t: 'announce' }, 'main big') : s.moleEnd ? btn(moleEndLabel, { t: 'announce' }, 'main big') : '<button class="main big" data-do="confirm-announce">Announce winners</button>'}`);
   set('#app', seen.map((id, i) => `<h2>${i + 1}. ${esc(news(id).news)}</h2><p class="muted">${esc(news(id).cat)}${news(id).sub ? ' · ' + esc(news(id).sub) : ''} · ${esc(news(id).ask)} · ${esc(news(id).song.title + ' – ' + news(id).song.artist)}</p>${table(id)}`).join(''));
 }
 
@@ -576,7 +577,7 @@ const roomBox = () => `<fieldset class="room"><legend>Hvad skal med?</legend><la
 const moleBox = () => {
   if (!s?.mole || noPts() || !['ready', 'q', 'review'].includes(s.phase)) return '';
   const m = s.mole, mt = s.teams.find(t => t.id === m.team);
-  return `<fieldset class="room" style="border:3px solid #141414;padding:10px 14px;margin:10px 0;background:#fff9db;box-shadow:4px 4px 0 #141414"><legend style="font-weight:900;background:#141414;color:#ffd21f;padding:2px 8px">Muldvarpen (kun for GM)</legend><p style="margin:4px 0 8px"><b>Muldvarp:</b> ${mt ? icons(mt) + ' ' : ''}${esc(m.teamName)} &nbsp;·&nbsp; <b>Hemmeligt ord:</b> <span style="background:#ffd21f;border:2px solid #141414;padding:1px 8px;font-weight:900">"${esc(m.word)}"</span><br><span class="small"><b>Pulje:</b> ${points(m.pts)} point (${m.n}/${m.max})${m.open && !m.solved && !m.paid ? ` · <b>Anklager:</b> ${m.votes}/${m.voters} hold (flertal: ${m.need})` : ''}${m.solved || m.paid ? ' · <b>Afsløret!</b>' : ''}</span></p>${m.solved || m.paid ? '' : `<div class="row small">${btn('+250 (ord sagt)', { t: 'mole' }, 'main')}${m.n > 0 ? btn('−250', { t: 'moleminus' }) : ''}${btn('Afslør muldvarpen', { t: 'moleexpose' })}</div>`}</fieldset>`;
+  return `<fieldset class="room" style="border:3px solid #141414;padding:10px 14px;margin:10px 0;background:#fff9db;box-shadow:4px 4px 0 #141414"><legend style="font-weight:900;background:#141414;color:#ffd21f;padding:2px 8px">Muldvarpen (kun for GM)</legend><p style="margin:4px 0 8px"><b>Muldvarp:</b> ${mt ? icons(mt) + ' ' : ''}${esc(m.teamName)} &nbsp;·&nbsp; <b>Hemmeligt ord:</b> <span style="background:#ffd21f;border:2px solid #141414;padding:1px 8px;font-weight:900">"${esc(m.word)}"</span><br><span class="small"><b>Pulje:</b> ${points(m.pts)} point (${m.n}/${m.max})${m.open && !m.solved && !m.paid ? ` · <b>Gætterunde ${m.round}:</b> ${m.votes}/${m.voters} hold stemt (flertal: ${m.need})` : ''}${m.solved || m.paid ? ' · <b>Afsløret!</b>' : ''}</span></p>${m.solved || m.paid ? '' : `<div class="row small">${btn('+250 (ord sagt)', { t: 'mole' }, 'main')}${m.n > 0 ? btn('−250', { t: 'moleminus' }) : ''}</div>`}</fieldset>`;
 };
 function side() {
   set('#gmMole', moleBox());

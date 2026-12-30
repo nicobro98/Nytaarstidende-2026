@@ -112,7 +112,7 @@ export class Cards {
     const g = this.g;
     Object.assign(g, { deck: g.nokort ? [] : shuffle(Object.keys(CARDS)), cardWait: false, adj: [], fired: [], lastCard: -9, paused: -1, cardDue: 0, ev: null, undo: [], reveal: [], claims: [], slots: g.nokort ? { list: [], doom: -1, half: g.order.length } : plan(g.order.length, Object.keys(CARDS).filter(k => this.can(k)).length, this.can('dom')) }); // kun kort, der kan lade sig gøre med de hold, der er
     const w = pick(WORDS);
-    g.mole = !g.nomuld && g.teams.length > 1 ? { team: pick(g.teams).id, word: w[0], n: 0, last: 0, open: false, claimed: [], solved: false, paid: false, ping: null } : null;
+    g.mole = !g.nomuld && g.teams.length > 1 ? { team: pick(g.teams).id, word: w[0], n: 0, last: 0, open: false, round: 0, claimed: [], solved: false, paid: false, ping: null } : null;
     g.opt = null; this.deal();
   }
 
@@ -190,7 +190,12 @@ export class Cards {
     const go = (card, label, fn) => { this.snap(label); g.paused = g.cur; g.ev = { id: g.nextId++, card, pause: true, at: Date.now() }; fn(g.ev); return true; };
     const maj = this.moleMajority();
     if (maj && (maj.topCount >= maj.need || maj.totalVotes >= maj.voters || last)) return go('mole', 'Anklagen', ev => this.judge(ev));
-    if (g.mole && !g.mole.open && g.cur + 1 >= g.order.length / 2) return go('mole', 'Muldvarpe-beskeden', () => { g.mole.open = true; this.done('MULDVARPEN!', 'Der er en muldvarp iblandt os. Flertallet af holdene skal blive enige om, hvem der er muldvarp. Gætter I rigtigt, deler vinderne muldvarpens point! Knappen ligger på telefonen.'); });
+    if (g.mole && !g.mole.solved && !g.mole.paid && !g.mole.round && g.cur + 1 >= Math.ceil(g.order.length / 2)) {
+      return go('mole', 'Muldvarpe-gætterunde', () => {
+        g.mole.round = 1; g.mole.open = true; g.mole.claimed = []; g.claims = [];
+        this.done('MULDVARPEN – GÆTTERUNDE!', 'Der er en muldvarp iblandt os! Stem på jeres telefon på det hold, I tror er muldvarpen. Der skal være flertal på det rigtige hold – ellers overlever muldvarpen og beholder sine point. Bliver muldvarpen fundet, deles alle pointene fra det hemmelige ord ligeligt mellem de hold, der gættede rigtigt!');
+      });
+    }
     const first = g.reveal[0]; if (first?.first && (last || g.cur >= first.from + 2)) return go('expose', 'Afsløringen', ev => this.expose(ev));
     return false;
   }
@@ -257,11 +262,15 @@ export class Cards {
     }
 
     // Flertallet ramte ikke rigtigt → muldvarpen fortsætter og beholder sine point (Dune-sandorm cutscene)!
+    m.open = false;
+    m.claimed = [];
     const accusers = claims.map(c => this.team(c.team)).filter(Boolean);
     const reason = topCount >= need
       ? `Flertallet pegede på ${this.team(topTarget) ? this.name(this.team(topTarget)) : 'et andet hold'} – men det er FORKERT!`
       : `Ingen enighed (${topCount} af ${need} nødvendige stemmer).`;
-    const wrongText = `${reason} Muldvarpen fortsætter og beholder sine point. Anklagerne bunder!`;
+    const wrongText = m.round < 2
+      ? `${reason} Muldvarpen overlever halvvejs og beholder sine point! I får én sidste gætterunde inden finalen. Anklagerne bunder!`
+      : `${reason} Muldvarpen overlevede også sidste gætterunde og beholder alle sine point! Anklagerne bunder!`;
     const at = Date.now() + 300;
     Object.assign(g.ev, {
       stage: 'sandorm', at, due: at + ms(16000), until: 0, scr: null,
@@ -284,9 +293,14 @@ export class Cards {
 
   moleEnd() { // før vinderne; true, hvis der var noget at vise
     const g = this.g, m = g.mole, go = (card, label) => { this.snap(label); return g.ev = { id: g.nextId++, card }; };
-    if (g.claims?.length) { this.judge(go('mole', 'Anklagen')); return true; }
     if (!m || m.solved || m.paid) return false;
-    this.snap('Muldvarpens point'); m.paid = true; const t = this.team(m.team), p = m.n * VALUE.mole;
+    if (g.claims?.length) { this.judge(go('mole', 'Anklagen')); return true; }
+    if ((m.round ?? 0) < 2) {
+      go('mole', 'Sidste muldvarpe-gætterunde');
+      m.round = 2; m.open = true; m.claimed = []; g.claims = [];
+      return this.done('MULDVARPEN – SIDSTE GÆTTERUNDE!', 'Muldvarpen overlevede halvvejs! Nu har I sidste chance inden finalen: Stem på jeres telefon på det hold, I tror er muldvarpen. Der skal være flertal på det rigtige hold – ellers overlever muldvarpen og beholder sine point. Bliver muldvarpen fundet, deles alle pointene fra det hemmelige ord ligeligt mellem de hold, der gættede rigtigt!');
+    }
+    this.snap('Muldvarpens point'); m.paid = true; m.open = false; const t = this.team(m.team), p = m.n * VALUE.mole;
     if (t) this.add(t.id, p, 'Muldvarpen');
     g.ev = { id: g.nextId++, card: 'mole' };
     return this.launchRaket(g.ev, t, { head: 'MULDVARPEN', text: `Det var holdet ${t ? this.name(t) : '?'}. Ordet var "${m.word}". De fik det sagt ${m.n} gange og får ${nf(p)} point.`, word: m.word, pts: p, count: m.n });
@@ -474,7 +488,7 @@ export class Cards {
       v.pending = !!(g.reveal?.length);
       v.moleEnd = !!(g.mole && (g.claims?.length || !g.mole.solved && !g.mole.paid));
       const mt = g.mole && this.team(g.mole.team), maj = this.moleMajority();
-      v.mole = g.mole ? { team: g.mole.team, teamName: mt ? this.name(mt) : '?', word: g.mole.word, n: g.mole.n, max: VALUE.moleMax, pts: g.mole.n * VALUE.mole, solved: g.mole.solved, paid: g.mole.paid, open: g.mole.open, votes: maj?.totalVotes ?? 0, voters: Math.max(0, g.teams.length - 1), need: Math.floor(Math.max(0, g.teams.length - 1) / 2) + 1 } : null;
+      v.mole = g.mole ? { team: g.mole.team, teamName: mt ? this.name(mt) : '?', word: g.mole.word, n: g.mole.n, max: VALUE.moleMax, pts: g.mole.n * VALUE.mole, solved: g.mole.solved, paid: g.mole.paid, open: g.mole.open, round: g.mole.round ?? 0, votes: maj?.totalVotes ?? 0, voters: Math.max(0, g.teams.length - 1), need: Math.floor(Math.max(0, g.teams.length - 1) / 2) + 1 } : null;
     } else {
       v.score = g.slots ? this.points()[who.team] ?? 0 : null;
       if (g.mole && g.mole.team === who.team && !g.mole.solved && !g.mole.paid) v.mole = { word: g.mole.word, n: g.mole.n, max: VALUE.moleMax, pts: g.mole.n * VALUE.mole };
