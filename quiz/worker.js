@@ -299,7 +299,7 @@ export class QuizRoom extends DurableObject {
     if (m.t === 'mole') return g.mole?.team === tid && this.cards.moleTap(false, 1);
     if (m.t === 'accuse') return this.cards.accuse(tid, m.target, m.word, err);
     if (m.t === 'answer') {
-      const id = g.order[g.cur], i = [0, 1, 2, 3].includes(m.i) ? m.i : -1;
+      const id = g.order[g.cur], count = g.opt[id]?.length ?? 4, i = Number.isInteger(m.i) && m.i >= 0 && m.i < count ? m.i : -1;
       if (g.ev) return err('Vent, til kortet er spillet');
       if (g.phase !== 'q' || !g.open || m.n !== g.cur + 1) return err('Der er lukket for svar');
       const a = (g.answers[id] ??= {});

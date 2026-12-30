@@ -116,7 +116,7 @@ export class Cards {
     g.opt = null; this.deal();
   }
 
-  deal() { this.g.opt ??= Object.fromEntries(this.g.order.map(id => [id, shuffle([0, 1, 2, 3])])); } // svarenes rækkefølge, 0 er det rigtige
+  deal() { this.g.opt ??= Object.fromEntries(this.g.order.map(id => [id, shuffle((SONGS.find(s => s.id === id)?.opts ?? [0, 1, 2, 3]).map((_, i) => i))])); } // svarenes rækkefølge, 0 er det rigtige
 
   // ---------- fortryd ----------
   snap(label) {

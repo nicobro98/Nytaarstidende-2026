@@ -2,12 +2,12 @@
 export const NEWS = [
   { song: 15, text: 'være med i et fupprogram i månedsvis uden at opdage det' },
   { song: 3, text: 'tage telefonen, når Trump ringer, og komme til at sælge Grønland' },
-  { song: 20, text: 'bilde investorer ind, at én dråbe blod kan alt, og slippe af sted med det i ti år' },
+  { song: 78, text: 'flytte til en helt ny by, udelukkende fordi DSB var fem minutter forsinket' },
   { song: 5, text: 'klappe larven fra helvede, fordi den så blød ud' },
-  { song: 12, text: 'kigge direkte på solformørkelsen uden briller' },
+  { song: 77, text: 'forelske sig i en chatbot og præsentere den for familien til jul' },
   { song: 51, text: 'sige sit job op for at spille GTA VI' },
-  { song: 8, text: 'stadig sige "jeg MobilePayer dig" i 2040' },
-  { song: 30, text: 'blive fyret som opvarmning for Ed Sheeran' },
+  { song: 80, text: 'blive taget i at smugle alkohol ind på en festival med et viralt TikTok-trick' },
+  { song: 86, text: 'kigge forvirret på en helt almindelig burger og ikke ane, hvordan man skal angribe den' },
 ];
 export const REST = [
   'blive forlovet med en, de har kendt i tre måneder',

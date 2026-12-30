@@ -35,5 +35,17 @@ export const letters = str => {
 export const mast = (l = '', r = '') => `<header class="mast"><b>Nytårstidende</b><div class="bar0"><span>${l}</span><span>${r}</span></div></header>`;
 // Holdets avishoved: navn og point
 export const mine = s => mast(s.n ? `Sang ${s.n} af ${s.total}` : 'Nytårsquiz', s.score === null ? '' : `<span id="pts">${points(s.score)} point</span>`).replace('</header>', `<div class="bar0 two"><span id="who">${esc(s.me.name)}</span></div></header>`);
-export const FIELD = { Danmark: '#ffd21f', Internationalt: '#8fd3f0', 'Dansk tv': '#ff9ec4', Film: '#c7b4ff', Musik: '#b9d83c', 'Folk vi mistede': '#b5b3ac', Sport: '#7fe0b0', 'Google Trends': '#ff8a1f' };
+export const FIELD = {
+  Danmark: '#ffd21f',
+  Internationalt: '#8fd3f0',
+  'Dansk tv': '#ff9ec4',
+  Film: '#c7b4ff',
+  Musik: '#b9d83c',
+  'Folk vi mistede': '#b5b3ac',
+  Sport: '#7fe0b0',
+  'Den manglende overskrift': '#ffdb4d',
+  'Hvad skal det koste?': '#ff9466',
+  'Hvem har sagt det?': '#f6a6ff',
+  'Google Trends': '#ff8a1f',
+};
 export const points = n => n.toLocaleString('da-DK');
