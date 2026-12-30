@@ -83,6 +83,19 @@ bash skills/play-nytaarsquiz/scripts/check-cloudflare.sh --account DIT_KONTO_ID
 bash skills/play-nytaarsquiz/scripts/launch.sh --account DIT_KONTO_ID
 ```
 
+#### Windows (PowerShell)
+
+```powershell
+# 1. Hent projektet ned på din computer
+git clone https://github.com/nicobro98/Nytaarstidende-2026.git
+cd Nytaarstidende-2026
+
+# 2. Tjek login, test Cloudflare-konto, udgiv og åbn Spotify + /gamemaster i én kommando
+powershell -ExecutionPolicy Bypass -File .\skills\play-nytaarsquiz\scripts\launch.ps1
+```
+
+(Du kan også tilføje `-CheckOnly` for kun at teste Cloudflare, `-Account DIT_KONTO_ID` for at vælge konto direkte, eller `-NoSpotify` for at springe Spotify-fanen over.)
+
 Scriptet åbner automatisk **Spotify** (log ind her for fulde sange) og **`/gamemaster`** i samme browser. Brug kun de links, som scriptet skriver efter udgivelsen, og klik på **Opret nyt spil** for at vise QR-koden.
 
 ## Vært og storskærm
