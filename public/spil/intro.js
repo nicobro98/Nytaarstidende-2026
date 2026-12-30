@@ -195,8 +195,7 @@ export function intro(s, now) {
   dialog = box;
   box.className = 'quiz-intro';
   box.setAttribute('aria-label', 'Sådan spiller I');
-  box.innerHTML = '<canvas class="print" aria-hidden="true"></canvas><article aria-live="polite"></article><footer><span></span><button>Spring intro over</button></footer>';
-  box.querySelector('button').onclick = () => box.close();
+  box.innerHTML = '<canvas class="print" aria-hidden="true"></canvas><article aria-live="polite"></article><footer><span></span></footer>';
   let cleanup;
   box.onclose = () => { cleanup?.(); if (dialog === box) clearTimeout(timer); box.remove(); };
   document.body.append(box);
